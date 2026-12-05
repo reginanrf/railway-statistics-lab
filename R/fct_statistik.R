@@ -38,8 +38,22 @@ agregasi <- function(df, kunci, ukuran = c("mean", "total", "persen")) {
   out
 }
 
-# Perbandingan deskriptif dua kelompok. kelompok: "kerja_akhir_pekan" | "kerja_libur" | "jam_sibuk"
-siapkan_kelompok <- function(df, kelompok) {
+# Cocokkan hari dalam pekan, jenis hari, jam, dan stasiun yang tercatat di kedua kelompok.
+siapkan_kelompok_acara <- function(df, kategori = "") {
+  beracara <- ada_acara(df)
+  acara <- df[beracara & (kategori == "" | df$kategori_acara == kategori), ]
+  pembanding <- df[!beracara, ]
+  kunci <- c("hari", "jenis_hari", "jam", "stasiun")
+  acara <- dplyr::semi_join(acara, pembanding, by = kunci)
+  pembanding <- dplyr::semi_join(pembanding, acara, by = kunci)
+  acara$kelompok <- rep("Hari acara", nrow(acara))
+  pembanding$kelompok <- rep("Tanpa penanda acara", nrow(pembanding))
+  dplyr::bind_rows(acara, pembanding)
+}
+
+# Perbandingan deskriptif dua kelompok.
+siapkan_kelompok <- function(df, kelompok, kategori = "") {
+  if (kelompok == "acara") return(siapkan_kelompok_acara(df, kategori))
   if (kelompok == "kerja_akhir_pekan") {
     df <- df[df$jenis_hari %in% c("Hari kerja", "Akhir pekan"), ]; df$kelompok <- df$jenis_hari
   } else if (kelompok == "kerja_libur") {
@@ -83,6 +97,7 @@ interpretasi_agregasi <- function(tab, kolom_label, ukuran, awalan = "") {
 interpretasi_perbandingan <- function(cmp, ukuran = "Rata-rata") {
   tb <- cmp$tabel; g <- cmp$kelompok
   r <- tb[tb$Ukuran == ukuran, ]; a <- r[[g[1]]]; b <- r[[g[2]]]
+  if (anyNA(c(a, b))) return(sprintf("%s belum tersedia untuk setidaknya satu kelompok.", ukuran))
   if (a == b) return(sprintf("Nilai %s kedua kelompok sama (%s).", tolower(ukuran), fmt_id(a)))
   hi <- if (a > b) g[1] else g[2]; lo <- if (a > b) g[2] else g[1]
   sprintf("%s kelompok %s (%s) lebih tinggi dibanding %s (%s), selisih %s.",
