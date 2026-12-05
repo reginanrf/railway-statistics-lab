@@ -1,86 +1,244 @@
-# ==== mod_beranda.R =================================================
-# Halaman Beranda: identitas aplikasi, ringkasan dataset aktif, pola utama.
-# Penanggung jawab: Anggota Beranda/Tentang/UI
-
-# Pintasan (kartu klik) saat belum ada dataset: id, judul, deskripsi, ikon, gradasi warna
-pintasan_beranda <- list(
-  list(id = "sc_data", t = "Data", d = "Unggah CSV/Excel, validasi, tinjauan, dan filter dataset.", ic = "Data", g = c("#F28A2E", "#F2A93B")),
-  list(id = "sc_desc", t = "Statistik Deskriptif", d = "Mean, median, modus, varians, kuartil, persentil, dan histogram.", ic = "Stat", g = c("#3B7BFF", "#5B4BE8")),
-  list(id = "sc_dist", t = "Distribusi", d = "Menurut jam, jenis hari, dan tabulasi silang.", ic = "Dist", g = c("#8A3FD8", "#D9468A")),
-  list(id = "sc_cmp", t = "Perbandingan", d = "Hari kerja vs akhir pekan dan perbandingan antarperiode.", ic = "Cmp", g = c("#17A86B", "#3B9BE8")),
-  list(id = "sc_tentang", t = "Tentang", d = "Metode, rumus, batasan, dan sumber data.", ic = "Tentang", g = c("#6A6B8A", "#8A3FD8")))
+# Beranda: dataset, cakupan pilihan, ringkasan penumpang, dan navigasi analisis.
 
 mod_beranda_ui <- function(id) {
   ns <- NS(id)
-  page_body(uiOutput(ns("isi")), top = TRUE)   # Beranda sengaja tanpa header halaman
+  page_body(
+    div(class = "rsl-home",
+        uiOutput(ns("dataset")),
+        conditionalPanel("output.ada_dataset", ns = ns,
+          div(class = "card home-filter-card",
+              h3("Cakupan data"),
+              uiOutput(ns("filter")),
+              div(class = "home-scope mu", role = "status", textOutput(ns("cakupan"), inline = TRUE))),
+          uiOutput(ns("kosong")),
+          conditionalPanel("output.ada_hasil", ns = ns,
+            uiOutput(ns("indikator")),
+            div(class = "card home-trend",
+                div(class = "home-section-head",
+                    div(h3("Tren penumpang"), p(class = "mu", "Volume penumpang menurut periode.")),
+                    div(class = "home-trend-options",
+                        selectInput(ns("interval"), "Interval", c("Harian" = "day", "Mingguan" = "week", "Bulanan" = "month"),
+                                    selectize = FALSE),
+                        selectInput(ns("metrik"), "Ukuran", c("Total penumpang" = "total", "Rata-rata per pengamatan" = "rata_rata"),
+                                    selectize = FALSE))),
+                plotly::plotlyOutput(ns("tren"), height = "330px"),
+                p(class = "mu home-caption", "Celah pada grafik menunjukkan periode tanpa pengamatan.")),
+            div(class = "g home-two",
+                div(class = "card", h3("Pola menurut jam"),
+                    plotly::plotlyOutput(ns("g_jam"), height = "255px")),
+                div(class = "card", h3("Pola menurut jenis hari"),
+                    plotly::plotlyOutput(ns("g_jenis"), height = "255px"))),
+            div(class = "g home-two",
+                div(class = "card", h3("Ringkasan stasiun"), uiOutput(ns("stasiun_ringkas"))),
+                div(class = "card", h3("Sorotan"),
+                    uiOutput(ns("sorotan")),
+                    actionButton(ns("ke_distribusi"), "Buka analisis distribusi", class = "btn s btn-sm")))),
+          uiOutput(ns("kualitas")))),
+    top = TRUE
+  )
 }
 
 mod_beranda_server <- function(id, state, ke_halaman) {
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
+    impor <- eventReactive(state$dimuat, state$data, ignoreNULL = FALSE)
     observeEvent(input$ke_data, ke_halaman("data"))
     observeEvent(input$ke_analisis, ke_halaman("analisis"))
-    observeEvent(input$sc_data, ke_halaman("data"))
-    observeEvent(input$sc_desc, ke_halaman("analisis", "desc"))
-    observeEvent(input$sc_dist, ke_halaman("analisis", "dist"))
-    observeEvent(input$sc_cmp, ke_halaman("analisis", "cmp"))
-    observeEvent(input$sc_tentang, ke_halaman("tentang"))
+    observeEvent(input$ke_distribusi, ke_halaman("analisis", "dist"))
+    observeEvent(input$ke_kualitas, ke_halaman("data"))
+    observeEvent(input$contoh, muat_berkas_bawaan(state, "data/contoh_simulasi.csv"))
 
-    output$isi <- renderUI({
-      if (is.null(state$data)) {
-        hero <- div(class = "hero", h2("Railway Statistics Lab"),
-                    p("Aplikasi analisis statistik deskriptif pola jumlah penumpang kereta api berdasarkan jam keberangkatan dan jenis hari."),
-                    actionButton(ns("ke_data"), "Buka Data", class = "btn"),
-                    actionButton(ns("ke_analisis"), "Mulai Analisis", class = "btn s"),
-                    div(class = "rail"))
-        info <- div(class = "card infobar",
-                    div(strong("Dataset Aktif:"), " ", span(class = "mu", state$file %||% "Belum ada dataset")), badge_status(state$status))
-        if (identical(state$status, "bad")) {
-          return(tagList(hero, info, kotak_isu(state$issues),
-                         div(class = "card empty", h3("Dataset belum dapat dipakai"),
-                             "Periksa kolom wajib (tanggal, jam_keberangkatan, jumlah_penumpang) lalu unggah ulang file di menu Data.")))
-        }
-        kartu <- lapply(pintasan_beranda, function(p)
-          tags$button(id = ns(p$id), type = "button", class = "sct action-button",
-                      span(class = "sic", style = sprintf("background:linear-gradient(135deg,%s,%s)", p$g[1], p$g[2]), ikon(p$ic)),
-                      tags$b(p$t), tags$p(p$d)))
-        return(tagList(hero, info, div(class = "g sc3", kartu)))
+    periode <- reactive({
+      req(state$data)
+      p <- input$periode
+      if (length(p) != 2 || anyNA(p)) range(state$data$tanggal) else p
+    })
+    daftar_stasiun <- reactive({
+      d <- req(impor())
+      sort(unique(d$stasiun[nzchar(d$stasiun)]))
+    })
+    stasiun <- reactive({
+      pilihan <- atau(input$stasiun, "")
+      if (pilihan %in% daftar_stasiun()) pilihan else ""
+    })
+    data_f <- reactive({
+      req(state$data)
+      filter_beranda(state$data, periode(), stasiun())
+    })
+    per_jam <- reactive(agregasi(data_f(), "jam", "mean"))
+    per_jenis <- reactive(agregasi(data_f(), "jenis_hari", "mean"))
+
+    output$ada_dataset <- reactive(!is.null(state$data))
+    output$ada_hasil <- reactive(!is.null(state$data) && nrow(data_f()) > 0)
+    outputOptions(output, "ada_dataset", suspendWhenHidden = FALSE)
+    outputOptions(output, "ada_hasil", suspendWhenHidden = FALSE)
+
+    output$dataset <- renderUI({
+      d <- impor()
+      if (is.null(d)) {
+        return(tagList(
+          div(class = "hero", h2("Railway Statistics Lab"),
+              p("Jelajahi pola penumpang kereta berdasarkan periode, jam keberangkatan, jenis hari, dan stasiun."),
+              div(class = "home-actions",
+                  actionButton(ns("ke_data"), "Unggah dataset", class = "btn"),
+                  actionButton(ns("contoh"), "Muat contoh simulasi", class = "btn s")),
+              div(class = "rail")),
+          if (identical(state$status, "bad")) kotak_isu(state$issues)
+        ))
       }
 
-      d <- state$data
-      sim <- grepl("simulasi", state$file %||% "")
-      jam_top <- d |> dplyr::group_by(jam) |> dplyr::summarise(r = mean(jumlah_penumpang), .groups = "drop") |> dplyr::slice_max(r, n = 1)
-      hari_top <- d |> dplyr::group_by(hari) |> dplyr::summarise(r = mean(jumlah_penumpang), .groups = "drop") |> dplyr::slice_max(r, n = 1)
-      tagList(
-        div(class = "band",
-            div(tags$small("DATASET AKTIF"),
-                div(class = "bn", state$file, if (sim) span(class = "badge wr", "Data Simulasi"), badge_status(state$status))),
-            div(actionButton(ns("ke_analisis"), "Mulai Analisis", class = "btn"),
-                actionButton(ns("ke_data"), "Buka Data", class = "btn s"))),
-        kotak_isu(state$issues),
-        div(class = "g g4",
-            kartu_stat("Total penumpang", fmt_id(sum(d$jumlah_penumpang), 0)),
-            kartu_stat("Jumlah pengamatan", fmt_id(nrow(d), 0)),
-            kartu_stat("Periode", tagList(format(min(d$tanggal)), tags$br(), "s.d. ", format(max(d$tanggal))), kecil = TRUE),
-            kartu_stat("Jumlah hari", dplyr::n_distinct(d$tanggal))),
-        div(class = "g g2",
-            kartu_stat("Jam dengan rata-rata penumpang tertinggi", sprintf("%02d:00", jam_top$jam[1]),
-                       paste("rata-rata", fmt_id(jam_top$r[1]), "per pengamatan"), hi = TRUE),
-            kartu_stat("Hari dengan rata-rata penumpang tertinggi", hari_top$hari[1],
-                       paste("rata-rata", fmt_id(hari_top$r[1]), "per pengamatan"), hi = TRUE)),
-        div(class = "g g2",
-            div(class = "card", plotly::plotlyOutput(ns("g_jam"))),
-            div(class = "card", plotly::plotlyOutput(ns("g_jenis")))))
+      sumber <- switch(jenis_sumber(state$file),
+                       simulasi = span(class = "badge wr", "Simulasi"),
+                       alokasi = span(class = "badge wr", "Hasil alokasi"),
+                       span(class = "badge mu", "Sumber belum diverifikasi"))
+      div(class = "band home-dataset",
+          div(class = "home-dataset-name",
+              tags$small("Dataset aktif"),
+              h2(state$file),
+              div(class = "home-dataset-badges", sumber, badge_status(state$status)),
+              if (identical(jenis_sumber(state$file), "alokasi")) {
+                p("Rincian per tanggal, jam, dan stasiun berasal dari alokasi total bulanan.")
+              }),
+          div(class = "home-actions",
+              actionButton(ns("ke_data"), "Kelola data", class = "btn s"),
+              actionButton(ns("ke_analisis"), "Buka analisis", class = "btn")))
+    })
+
+    output$filter <- renderUI({
+      d <- impor()
+      req(d)
+      batas <- range(d$tanggal)
+      daftar <- daftar_stasiun()
+      div(class = "filter-bar home-filter",
+          dateRangeInput(ns("periode"), "Rentang tanggal", start = batas[1], end = batas[2],
+                         min = batas[1], max = batas[2], format = "dd/mm/yyyy", language = "id"),
+          if (length(daftar)) selectInput(ns("stasiun"), "Stasiun", c("Semua stasiun" = "", daftar)),
+          actionButton(ns("reset"), "Reset filter", class = "btn btn-outline-primary"))
+    })
+
+    observeEvent(input$reset, {
+      d <- req(state$data)
+      batas <- range(d$tanggal)
+      updateDateRangeInput(session, "periode", start = batas[1], end = batas[2])
+      updateSelectInput(session, "stasiun", selected = "")
+    })
+
+    output$cakupan <- renderText({
+      p <- format(periode(), "%d/%m/%Y")
+      lokasi <- if (!length(daftar_stasiun())) "Tanpa rincian stasiun" else if (nzchar(stasiun())) stasiun() else "Semua stasiun"
+      sprintf("%s – %s · %s · %s pengamatan", p[1], p[2],
+              lokasi, fmt_id(nrow(data_f()), 0))
+    })
+
+    output$kosong <- renderUI({
+      if (nrow(data_f()) == 0) {
+        div(class = "card empty", role = "status",
+            h3("Tidak ada pengamatan pada cakupan ini"),
+            p("Ubah rentang tanggal atau pilih Reset filter untuk melihat cakupan awal."))
+      }
+    })
+
+    output$indikator <- renderUI({
+      d <- data_f()
+      req(nrow(d) > 0)
+      div(class = "g home-kpi",
+          kartu_stat("Total penumpang", fmt_id(sum(d$jumlah_penumpang)), "Pada cakupan terpilih"),
+          kartu_stat("Rata-rata penumpang", fmt_id(mean(d$jumlah_penumpang)), "Per pengamatan"),
+          kartu_stat("Hari tercakup", fmt_id(dplyr::n_distinct(d$tanggal), 0), "Tanggal dengan pengamatan"),
+          kartu_stat("Jumlah pengamatan", fmt_id(nrow(d), 0), "Baris valid dalam cakupan"))
+    })
+
+    output$tren <- plotly::renderPlotly({
+      d <- data_f()
+      req(nrow(d) > 0)
+      satuan <- input$interval %||% "day"
+      ukuran <- input$metrik %||% "total"
+      t <- tren_beranda(d, periode(), satuan)
+      t$nilai <- t[[ukuran]]
+      label <- if (ukuran == "total") "Total penumpang" else "Rata-rata per pengamatan"
+      titik_sumbu <- unique(round(seq(1, nrow(t), length.out = min(5, nrow(t)))))
+      t$tooltip <- paste0(
+        if (satuan == "day") "Tanggal " else "Periode mulai ", format(t$periode, "%d/%m/%Y"),
+        "<br>", label, ": ", fmt_id(t$nilai),
+        "<br>Pengamatan: ", fmt_id(t$pengamatan, 0), " · Hari tercakup: ", fmt_id(t$hari_diamati, 0)
+      )
+
+      plotly::plot_ly(t, x = ~periode, y = ~nilai, text = ~tooltip, hoverinfo = "text",
+                      type = "scatter", mode = "lines+markers", connectgaps = FALSE,
+                      line = list(color = WARNA_UTAMA, width = 2.5),
+                      marker = list(color = WARNA_UTAMA, size = 6)) |>
+        plotly::layout(xaxis = list(title = "", type = "date", tickmode = "array",
+                                   tickvals = t$periode[titik_sumbu],
+                                   tickformat = if (satuan == "month") "%m/%Y" else "%d/%m"),
+                       yaxis = list(title = label, rangemode = "tozero"),
+                       margin = list(l = 80, r = 14, t = 16, b = 46)) |>
+        rapikan_plotly()
     })
 
     output$g_jam <- plotly::renderPlotly({
-      req(state$data)
-      tab <- agregasi(state$data, "jam", "mean"); tab$jam_lbl <- sprintf("%02d:00", tab$jam)
-      grafik_bar(tab, "jam_lbl", "Rata-rata penumpang menurut jam", "Jam keberangkatan", "Rata-rata per pengamatan")
+      tab <- per_jam()
+      req(nrow(tab) > 0)
+      tab$jam_lbl <- sprintf("%02d:00", tab$jam)
+      plot <- grafik_bar(tab, "jam_lbl", NULL, "Jam keberangkatan", "Rata-rata per pengamatan", info_cakupan = TRUE)
+      plotly::layout(plot, xaxis = list(tickangle = -40))
     })
+
     output$g_jenis <- plotly::renderPlotly({
-      req(state$data)
-      grafik_bar(agregasi(state$data, "jenis_hari", "mean"), "jenis_hari", "Rata-rata penumpang menurut jenis hari", "Jenis hari", "Rata-rata per pengamatan")
+      tab <- per_jenis()
+      req(nrow(tab) > 0)
+      grafik_bar(tab, "jenis_hari", NULL, NULL, "Rata-rata per pengamatan", info_cakupan = TRUE)
+    })
+
+    output$stasiun_ringkas <- renderUI({
+      d <- data_f()
+      req(nrow(d) > 0)
+      if (!any(nzchar(d$stasiun))) {
+        return(p(class = "mu", "Cakupan ini tidak memiliki pengamatan dengan nama stasiun."))
+      }
+      if (nzchar(stasiun())) {
+        return(tags$dl(class = "home-facts",
+                       tags$dt("Stasiun"), tags$dd(stasiun()),
+                       tags$dt("Total penumpang"), tags$dd(fmt_id(sum(d$jumlah_penumpang))),
+                       tags$dt("Hari tercakup"), tags$dd(fmt_id(dplyr::n_distinct(d$tanggal), 0))))
+      }
+      tab <- peringkat_stasiun(d)
+      div(class = "tw",
+          tags$table(
+            tags$caption(class = "visually-hidden", "Lima stasiun dengan total penumpang tertinggi"),
+            tags$thead(tags$tr(tags$th("Stasiun", scope = "col"),
+                               tags$th("Total", scope = "col", class = "home-num"),
+                               tags$th("Hari", scope = "col", class = "home-num"))),
+            tags$tbody(lapply(seq_len(nrow(tab)), function(i) {
+              tags$tr(tags$td(tab$stasiun[i]), tags$td(class = "home-num", fmt_id(tab$total[i])),
+                      tags$td(class = "home-num", fmt_id(tab$hari_diamati[i], 0)))
+            }))))
+    })
+
+    output$sorotan <- renderUI({
+      jam <- per_jam()
+      jenis <- per_jenis()
+      req(nrow(jam) > 0, nrow(jenis) > 0)
+      jam <- jam[jam$nilai == max(jam$nilai), ]
+      jenis <- jenis[jenis$nilai == max(jenis$nilai), ]
+      div(class = "home-highlights",
+          div(strong(paste(sprintf("%02d:00", jam$jam), collapse = ", ")),
+              p(class = "mu", sprintf("Jam dengan rata-rata tertinggi · %s per pengamatan", fmt_id(jam$nilai[1])))),
+          div(strong(paste(jenis$jenis_hari, collapse = ", ")),
+              p(class = "mu", sprintf("Jenis hari dengan rata-rata tertinggi · %s per pengamatan", fmt_id(jenis$nilai[1])))))
+    })
+
+    output$kualitas <- renderUI({
+      req(state$info)
+      nilai <- kualitas_beranda(state$info)
+      div(class = "card home-quality",
+          div(class = "home-section-head",
+              div(h3("Kualitas data"), p(class = "mu", "Hasil pemeriksaan file saat dimuat.")),
+              actionButton(ns("ke_kualitas"), "Lihat detail data", class = "btn s btn-sm")),
+          tags$dl(class = "home-quality-counts",
+                  tags$div(tags$dt("Baris diperiksa"), tags$dd(fmt_id(nilai[["diperiksa"]], 0))),
+                  tags$div(tags$dt("Baris valid"), tags$dd(fmt_id(nilai[["valid"]], 0))),
+                  tags$div(tags$dt("Baris dikeluarkan"), tags$dd(fmt_id(nilai[["dikeluarkan"]], 0)))),
+          if (length(state$issues)) kotak_isu(state$issues))
     })
   })
 }
