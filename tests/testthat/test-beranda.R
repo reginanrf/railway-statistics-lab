@@ -41,3 +41,15 @@ test_that("angka kualitas dihitung dari seluruh hasil impor", {
   expect_equal(kualitas_beranda(list(n_baris = 10L, valid = 7L)),
                c(diperiksa = 10L, valid = 7L, dikeluarkan = 3L))
 })
+
+test_that("kalender membedakan hari kosong, nol, dan tanggal di luar filter", {
+  p <- as.Date(c("2026-10-04", "2026-10-06"))
+  d <- filter_beranda(data_beranda, p, "Gambir")
+  cal <- kalender_beranda(d, as.Date("2026-10-01"), p)
+  expect_equal(nrow(cal), 31)
+  expect_equal(cal$total[4:6], c(16, NA, 0))
+  expect_equal(cal$tingkat[4:6], c(4, 0, 0))
+  expect_equal(which(cal$dalam_cakupan), 4:6)
+  kosong <- kalender_beranda(d[0, ], as.Date("2026-11-01"), as.Date(c("2026-10-01", "2026-11-30")))
+  expect_true(all(is.na(kosong$total)))
+})

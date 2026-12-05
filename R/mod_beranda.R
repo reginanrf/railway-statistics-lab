@@ -39,7 +39,8 @@ mod_beranda_ui <- function(id) {
               div(class = "card home-filter-card", uiOutput(ns("filter")))),
           uiOutput(ns("kosong")),
           conditionalPanel("output.ada_hasil", ns = ns,
-            div(class = "card home-trend",
+            div(class = "g home-trend-calendar",
+              div(class = "card home-trend",
                 div(class = "home-section-head",
                     div(h3("Tren penumpang"), p(class = "mu", "Volume penumpang menurut periode.")),
                     div(class = "home-trend-options",
@@ -49,6 +50,18 @@ mod_beranda_ui <- function(id) {
                                     selectize = FALSE))),
                 plotly::plotlyOutput(ns("tren"), height = "330px"),
                 p(class = "mu home-caption", "Celah pada grafik menunjukkan periode tanpa pengamatan.")),
+              div(class = "card home-calendar",
+                  h3("Kalender volume harian"),
+                  selectInput(ns("bulan_kalender"), "Bulan", choices = character(0), selectize = FALSE),
+                  uiOutput(ns("kalender")),
+                  div(class = "home-calendar-key mu",
+                      span(class = "home-calendar-day is-missing", `aria-hidden` = "true"), span("Tanpa data"),
+                      span(class = "home-calendar-day level-0", `aria-hidden` = "true"), span("0"),
+                      span(class = "home-calendar-day level-1", `aria-hidden` = "true"),
+                      span(class = "home-calendar-day level-4", `aria-hidden` = "true"), span("Volume rendah–tinggi")),
+                  p(class = "mu home-caption", "Warna dibandingkan dalam bulan terpilih."),
+                  div(class = "home-calendar-detail", role = "status",
+                      textOutput(ns("kalender_detail"), inline = TRUE)))),
             div(class = "g home-two",
                 div(class = "card", h3("Pola menurut jam"),
                     plotly::plotlyOutput(ns("g_jam"), height = "255px")),
@@ -93,6 +106,68 @@ mod_beranda_server <- function(id, state, ke_halaman) {
     })
     per_jam <- reactive(agregasi(data_f(), "jam", "mean"))
     per_jenis <- reactive(agregasi(data_f(), "jenis_hari", "mean"))
+
+    bulan_kalender <- reactive({
+      batas <- lubridate::floor_date(periode(), "month")
+      seq(batas[1], batas[2], by = "month")
+    })
+    bulan_aktif <- reactive({
+      pilihan <- input$bulan_kalender
+      daftar <- bulan_kalender()
+      if (length(pilihan) && pilihan %in% as.character(daftar)) as.Date(pilihan) else tail(daftar, 1)
+    })
+    pilihan_bulan_terpasang <- reactiveVal(character(0))
+    observeEvent(bulan_kalender(), {
+      bulan <- bulan_kalender()
+      pilihan <- as.character(bulan)
+      if (identical(pilihan, pilihan_bulan_terpasang())) return()
+      pilihan_bulan_terpasang(pilihan)
+      updateSelectInput(session, "bulan_kalender",
+                        choices = stats::setNames(pilihan, format(bulan, "%m/%Y")),
+                        selected = as.character(bulan_aktif()))
+    })
+    hari_kalender <- reactive({
+      bulan <- bulan_aktif()
+      akhir <- seq(bulan, by = "month", length.out = 2)[2] - 1
+      d <- data_f()
+      d <- d[d$tanggal >= bulan & d$tanggal <= akhir, , drop = FALSE]
+      kalender_beranda(d, bulan, periode())
+    })
+
+    output$kalender <- renderUI({
+      harian <- hari_kalender()
+      nama_hari <- c("Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min")
+      jarak <- as.integer(format(harian$periode[1], "%u")) - 1L
+      sel <- lapply(seq_len(nrow(harian)), function(i) {
+        tanggal <- harian$periode[i]
+        angka <- format(tanggal, "%d")
+        if (!harian$dalam_cakupan[i]) {
+          return(span(class = "home-calendar-day is-outside", `aria-hidden` = "true", angka))
+        }
+        if (is.na(harian$total[i])) {
+          label <- paste(format(tanggal, "%d/%m/%Y"), "· Tanpa data")
+          return(span(class = "home-calendar-day is-missing", title = label, `aria-label` = label, angka))
+        }
+        label <- paste(format(tanggal, "%d/%m/%Y"), "·", fmt_id(harian$total[i]), "penumpang")
+        tags$button(type = "button", class = paste("home-calendar-day", paste0("level-", harian$tingkat[i])),
+                    title = label, `aria-label` = label,
+                    onclick = sprintf("Shiny.setInputValue('%s', '%s', {priority:'event'})",
+                                      ns("kalender_tanggal"), format(tanggal, "%Y-%m-%d")), angka)
+      })
+      div(class = "home-calendar-grid",
+          lapply(nama_hari, function(h) span(class = "home-calendar-weekday", h)),
+          rep(list(span(`aria-hidden` = "true")), jarak), sel)
+    })
+
+    output$kalender_detail <- renderText({
+      harian <- hari_kalender()
+      i <- match(input$kalender_tanggal %||% "", as.character(harian$periode))
+      if (!is.na(i) && harian$dalam_cakupan[i] && !is.na(harian$total[i])) {
+        return(sprintf("%s · %s penumpang · %s pengamatan",
+                       format(harian$periode[i], "%d/%m/%Y"), fmt_id(harian$total[i]), fmt_id(harian$pengamatan[i], 0)))
+      }
+      if (all(is.na(harian$total))) "Tidak ada pengamatan pada bulan ini." else "Pilih tanggal untuk melihat rinciannya."
+    })
 
     output$ada_dataset <- reactive(!is.null(state$data))
     output$ada_hasil <- reactive(!is.null(state$data) && nrow(data_f()) > 0)
