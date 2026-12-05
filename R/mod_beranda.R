@@ -49,19 +49,18 @@ mod_beranda_ui <- function(id) {
                         selectInput(ns("metrik"), "Ukuran", c("Total penumpang" = "total", "Rata-rata per pengamatan" = "rata_rata"),
                                     selectize = FALSE))),
                 plotly::plotlyOutput(ns("tren"), height = "330px"),
-                p(class = "mu home-caption", "Celah pada grafik menunjukkan periode tanpa pengamatan.")),
+                p(class = "mu home-caption", "Klik titik untuk melihat tanggal atau periode terkait di kalender. Celah menandakan tidak ada pengamatan.")),
               div(class = "card home-calendar",
                   h3("Kalender volume harian"),
                   selectInput(ns("bulan_kalender"), "Bulan", choices = character(0), selectize = FALSE),
+                  div(class = "home-calendar-detail", role = "status", uiOutput(ns("kalender_detail"))),
                   uiOutput(ns("kalender")),
                   div(class = "home-calendar-key mu",
                       span(class = "home-calendar-day is-missing", `aria-hidden` = "true"), span("Tanpa data"),
                       span(class = "home-calendar-day level-0", `aria-hidden` = "true"), span("0"),
                       span(class = "home-calendar-day level-1", `aria-hidden` = "true"),
                       span(class = "home-calendar-day level-4", `aria-hidden` = "true"), span("Volume rendah–tinggi")),
-                  p(class = "mu home-caption", "Warna dibandingkan dalam bulan terpilih."),
-                  div(class = "home-calendar-detail", role = "status",
-                      textOutput(ns("kalender_detail"), inline = TRUE)))),
+                  p(class = "mu home-caption", "Warna dibandingkan dalam bulan terpilih."))),
             div(class = "g home-two",
                 div(class = "card", h3("Pola menurut jam"),
                     plotly::plotlyOutput(ns("g_jam"), height = "255px")),
@@ -107,6 +106,41 @@ mod_beranda_server <- function(id, state, ke_halaman) {
     per_jam <- reactive(agregasi(data_f(), "jam", "mean"))
     per_jenis <- reactive(agregasi(data_f(), "jenis_hari", "mean"))
 
+    interval_tren <- reactive(input$interval %||% "day")
+    cakupan_fokus <- reactive(list(state$dimuat, periode(), stasiun()))
+    fokus <- reactiveVal(NULL)
+    fokus_aktif <- reactive({
+      pilih <- fokus()
+      if (is.null(pilih) || !identical(pilih$cakupan, cakupan_fokus())) return(NULL)
+      if (pilih$dari_tren && pilih$satuan != interval_tren()) return(NULL)
+      pilih
+    })
+
+    observeEvent(input$kalender_tanggal, {
+      tanggal <- as.Date(input$kalender_tanggal, format = "%Y-%m-%d")
+      req(any(hari_kalender()$periode == tanggal & hari_kalender()$dalam_cakupan &
+                !is.na(hari_kalender()$total), na.rm = TRUE))
+      fokus(list(awal = tanggal, akhir = tanggal, tanggal = tanggal, dari_tren = FALSE,
+                  satuan = "day", cakupan = cakupan_fokus()))
+    })
+
+    observeEvent(input$titik_tren, {
+      titik <- strsplit(input$titik_tren, "|", fixed = TRUE)[[1]]
+      satuan <- interval_tren()
+      req(length(titik) == 2L, identical(titik[2], satuan))
+      mulai <- as.Date(titik[1], format = "%Y-%m-%d")
+      req(!is.na(mulai))
+      akhir <- seq(mulai, by = satuan, length.out = 2)[2] - 1
+      awal <- max(mulai, periode()[1])
+      akhir <- min(akhir, periode()[2])
+      tanggal <- data_f()$tanggal
+      tanggal <- tanggal[tanggal >= awal & tanggal <= akhir]
+      req(length(tanggal) > 0)
+      fokus(list(awal = awal, akhir = akhir, tanggal = min(tanggal), dari_tren = TRUE,
+                  satuan = satuan, cakupan = cakupan_fokus()))
+      updateSelectInput(session, "bulan_kalender", selected = format(min(tanggal), "%Y-%m-01"))
+    })
+
     bulan_kalender <- reactive({
       batas <- lubridate::floor_date(periode(), "month")
       seq(batas[1], batas[2], by = "month")
@@ -136,6 +170,7 @@ mod_beranda_server <- function(id, state, ke_halaman) {
 
     output$kalender <- renderUI({
       harian <- hari_kalender()
+      pilih <- fokus_aktif()
       nama_hari <- c("Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min")
       jarak <- as.integer(format(harian$periode[1], "%u")) - 1L
       sel <- lapply(seq_len(nrow(harian)), function(i) {
@@ -149,8 +184,9 @@ mod_beranda_server <- function(id, state, ke_halaman) {
           return(span(class = "home-calendar-day is-missing", title = label, `aria-label` = label, angka))
         }
         label <- paste(format(tanggal, "%d/%m/%Y"), "·", fmt_id(harian$total[i]), "penumpang")
+        terpilih <- !is.null(pilih) && tanggal >= pilih$awal && tanggal <= pilih$akhir
         tags$button(type = "button", class = paste("home-calendar-day", paste0("level-", harian$tingkat[i])),
-                    title = label, `aria-label` = label,
+                    title = label, `aria-label` = label, `aria-pressed` = if (terpilih) "true" else "false",
                     onclick = sprintf("Shiny.setInputValue('%s', '%s', {priority:'event'})",
                                       ns("kalender_tanggal"), format(tanggal, "%Y-%m-%d")), angka)
       })
@@ -159,14 +195,23 @@ mod_beranda_server <- function(id, state, ke_halaman) {
           rep(list(span(`aria-hidden` = "true")), jarak), sel)
     })
 
-    output$kalender_detail <- renderText({
-      harian <- hari_kalender()
-      i <- match(input$kalender_tanggal %||% "", as.character(harian$periode))
-      if (!is.na(i) && harian$dalam_cakupan[i] && !is.na(harian$total[i])) {
-        return(sprintf("%s · %s penumpang · %s pengamatan",
-                       format(harian$periode[i], "%d/%m/%Y"), fmt_id(harian$total[i]), fmt_id(harian$pengamatan[i], 0)))
+    output$kalender_detail <- renderUI({
+      pilih <- fokus_aktif()
+      if (is.null(pilih)) {
+        pesan <- if (all(is.na(hari_kalender()$total))) "Tidak ada pengamatan pada bulan ini." else
+          "Pilih tanggal di kalender atau klik titik pada grafik."
+        return(p(class = "mu home-calendar-hint", pesan))
       }
-      if (all(is.na(harian$total))) "Tidak ada pengamatan pada bulan ini." else "Pilih tanggal untuk melihat rinciannya."
+      d <- data_f()
+      d <- d[d$tanggal >= pilih$awal & d$tanggal <= pilih$akhir, , drop = FALSE]
+      judul <- switch(pilih$satuan, day = "Tanggal terpilih", week = "Minggu terpilih", month = "Bulan terpilih")
+      periode_detail <- format(pilih$awal, "%d/%m/%Y")
+      if (pilih$akhir != pilih$awal) periode_detail <- paste(periode_detail, "–", format(pilih$akhir, "%d/%m/%Y"))
+      div(class = "home-calendar-selection",
+          span(class = "mu", judul), strong(periode_detail),
+          tags$dl(class = "home-calendar-values",
+                  div(tags$dt("Penumpang"), tags$dd(fmt_id(sum(d$jumlah_penumpang)))),
+                  div(tags$dt("Pengamatan"), tags$dd(fmt_id(nrow(d), 0)))))
     })
 
     output$ada_dataset <- reactive(!is.null(state$data))
@@ -256,10 +301,14 @@ mod_beranda_server <- function(id, state, ke_halaman) {
     output$tren <- plotly::renderPlotly({
       d <- data_f()
       req(nrow(d) > 0)
-      satuan <- input$interval %||% "day"
+      satuan <- interval_tren()
       ukuran <- input$metrik %||% "total"
       t <- tren_beranda(d, periode(), satuan)
       t$nilai <- t[[ukuran]]
+      t$klik <- paste(format(t$periode, "%Y-%m-%d"), satuan, sep = "|")
+      pilih <- fokus_aktif()
+      terpilih <- if (is.null(pilih)) rep(FALSE, nrow(t)) else
+        t$periode == lubridate::floor_date(pilih$tanggal, satuan, week_start = 1)
       label <- if (ukuran == "total") "Total penumpang" else "Rata-rata per pengamatan"
       titik_sumbu <- unique(round(seq(1, nrow(t), length.out = min(5, nrow(t)))))
       t$tooltip <- paste0(
@@ -268,16 +317,29 @@ mod_beranda_server <- function(id, state, ke_halaman) {
         "<br>Pengamatan: ", fmt_id(t$pengamatan, 0), " · Hari tercakup: ", fmt_id(t$hari_diamati, 0)
       )
 
-      plotly::plot_ly(t, x = ~periode, y = ~nilai, text = ~tooltip, hoverinfo = "text",
+      plotly::plot_ly(t, x = ~periode, y = ~nilai, text = ~tooltip, hoverinfo = "text", customdata = ~klik,
                       type = "scatter", mode = "lines+markers", connectgaps = FALSE,
                       line = list(color = WARNA_UTAMA, width = 2.5),
-                      marker = list(color = WARNA_UTAMA, size = 6)) |>
+                      marker = list(color = ifelse(terpilih, "#e66a19", WARNA_UTAMA),
+                                    size = ifelse(terpilih, 14, 6))) |>
         plotly::layout(xaxis = list(title = "", type = "date", tickmode = "array",
                                    tickvals = t$periode[titik_sumbu],
                                    tickformat = if (satuan == "month") "%m/%Y" else "%d/%m"),
                        yaxis = list(title = label, rangemode = "tozero"),
+                       uirevision = paste(state$dimuat, paste(periode(), collapse = ":"), stasiun(), satuan, ukuran),
                        margin = list(l = 80, r = 14, t = 16, b = 46)) |>
-        rapikan_plotly()
+        rapikan_plotly() |>
+        htmlwidgets::onRender(
+          "function(el, x, id) {
+            if (el.railwayTrendClick) el.removeListener('plotly_click', el.railwayTrendClick);
+            el.railwayTrendClick = function(event) {
+              var point = event.points[0];
+              if (point && point.customdata) Shiny.setInputValue(id, point.customdata, {priority:'event'});
+            };
+            el.on('plotly_click', el.railwayTrendClick);
+          }",
+          data = ns("titik_tren")
+        )
     })
 
     output$g_jam <- plotly::renderPlotly({
