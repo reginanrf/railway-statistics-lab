@@ -44,9 +44,45 @@
   font-size: 13px;
 }
 .rsl-home .home-scope {
-  margin-top: 12px;
   font-size: 13px;
   overflow-wrap: anywhere;
+}
+.rsl-home .home-filter-details {
+  margin-bottom: 16px;
+}
+.rsl-home .home-filter-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px 12px;
+  padding: 0 2px;
+  cursor: pointer;
+  list-style: none;
+}
+.rsl-home .home-filter-summary::-webkit-details-marker {
+  display: none;
+}
+.rsl-home .home-filter-summary:focus-visible {
+  outline: 2px solid var(--pri);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+.rsl-home .home-filter-toggle {
+  color: var(--pri);
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.rsl-home .home-filter-collapse,
+.rsl-home .home-filter-details[open] .home-filter-expand {
+  display: none;
+}
+.rsl-home .home-filter-details[open] .home-filter-collapse {
+  display: inline;
+}
+.rsl-home .home-filter-card {
+  margin: 10px 0 0;
 }
 .rsl-home .home-kpi {
   grid-template-columns: repeat(4, minmax(0, 1fr));
