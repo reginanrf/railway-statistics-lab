@@ -23,6 +23,17 @@ kartu_indikator_beranda <- function(label, nilai, keterangan, simbol) {
   )
 }
 
+kartu_sorotan_beranda <- function(label, kelompok, rata_rata, simbol) {
+  div(class = "home-highlight",
+      span(class = "home-kpi-icon home-highlight-icon", `aria-hidden` = "true", ikon(simbol)),
+      div(class = "home-highlight-copy",
+          h4(label),
+          strong(paste(kelompok, collapse = ", "))),
+      div(class = "home-highlight-metric",
+          tags$b(fmt_id(rata_rata)),
+          span("penumpang per pengamatan")))
+}
+
 mod_beranda_ui <- function(id) {
   ns <- NS(id)
   page_body(
@@ -68,9 +79,10 @@ mod_beranda_ui <- function(id) {
                     plotly::plotlyOutput(ns("g_jenis"), height = "255px"))),
             div(class = "g home-two",
                 div(class = "card", h3("Ringkasan stasiun"), uiOutput(ns("stasiun_ringkas"))),
-                div(class = "card", h3("Sorotan"),
+                div(class = "card home-highlight-card", h3("Sorotan"),
+                    p(class = "mu home-highlight-intro", "Rata-rata tertinggi pada cakupan data yang dipilih."),
                     uiOutput(ns("sorotan")),
-                    actionButton(ns("ke_distribusi"), "Buka analisis distribusi", class = "btn s btn-sm")))),
+                    actionButton(ns("ke_distribusi"), "Buka analisis distribusi", class = "btn s btn-sm home-highlight-link")))),
           uiOutput(ns("kualitas")))),
     top = TRUE
   )
@@ -388,10 +400,8 @@ mod_beranda_server <- function(id, state, ke_halaman) {
       jam <- jam[jam$nilai == max(jam$nilai), ]
       jenis <- jenis[jenis$nilai == max(jenis$nilai), ]
       div(class = "home-highlights",
-          div(strong(paste(sprintf("%02d:00", jam$jam), collapse = ", ")),
-              p(class = "mu", sprintf("Jam dengan rata-rata tertinggi · %s per pengamatan", fmt_id(jam$nilai[1])))),
-          div(strong(paste(jenis$jenis_hari, collapse = ", ")),
-              p(class = "mu", sprintf("Jenis hari dengan rata-rata tertinggi · %s per pengamatan", fmt_id(jenis$nilai[1])))))
+          kartu_sorotan_beranda("Jam keberangkatan", sprintf("%02d:00", jam$jam), jam$nilai[1], "Dist"),
+          kartu_sorotan_beranda("Jenis hari", jenis$jenis_hari, jenis$nilai[1], "Stat"))
     })
 
     output$kualitas <- renderUI({
