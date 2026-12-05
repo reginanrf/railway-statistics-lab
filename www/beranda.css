@@ -1,0 +1,456 @@
+.rsl-home {
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+}
+.rsl-home .home-dataset {
+  align-items: end;
+}
+.rsl-home .home-dataset-name {
+  min-width: 0;
+}
+.rsl-home .home-dataset h2 {
+  margin: 3px 0 8px;
+  font-size: clamp(18px, 2.5vw, 27px);
+  overflow-wrap: anywhere;
+}
+.rsl-home .home-dataset-badges,
+.rsl-home .home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.rsl-home .home-dataset-badges .badge {
+  background: #fff !important;
+  color: var(--pri-d);
+}
+.rsl-home .home-dataset p {
+  margin: 8px 0 0;
+  color: #fff;
+}
+.rsl-home .home-actions .btn + .btn {
+  margin-left: 0;
+}
+.rsl-home .home-filter {
+  grid-template-columns: minmax(240px, 1.2fr) minmax(160px, 1fr) auto;
+  margin: 0;
+}
+.rsl-home .home-filter > .btn {
+  grid-column: auto;
+  width: auto;
+  justify-self: start;
+  min-height: 42px;
+}
+.rsl-home .home-filter .input-daterange input {
+  font-size: 13px;
+}
+.rsl-home .home-scope {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.rsl-home .home-filter-details {
+  margin-bottom: 16px;
+}
+.rsl-home .home-filter-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px 12px;
+  padding: 0 2px;
+  cursor: pointer;
+  list-style: none;
+}
+.rsl-home .home-filter-summary::-webkit-details-marker {
+  display: none;
+}
+.rsl-home .home-filter-summary:focus-visible {
+  outline: 2px solid var(--pri);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+.rsl-home .home-filter-toggle {
+  color: var(--pri);
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.rsl-home .home-filter-collapse,
+.rsl-home .home-filter-details[open] .home-filter-expand {
+  display: none;
+}
+.rsl-home .home-filter-details[open] .home-filter-collapse {
+  display: inline;
+}
+.rsl-home .home-filter-card {
+  margin: 10px 0 0;
+}
+.rsl-home .home-kpi {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.rsl-home .home-kpi-card {
+  border: 1.5px solid color-mix(in srgb, var(--pri) 48%, var(--bd));
+  padding: 16px 18px;
+}
+.rsl-home .home-kpi-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 36px;
+}
+.rsl-home .home-kpi-label,
+.rsl-home .home-kpi-note {
+  color: var(--mu);
+  font-size: 12px;
+  line-height: 1.35;
+}
+.rsl-home .home-kpi-label {
+  font-weight: 650;
+}
+.rsl-home .home-kpi-icon {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  background: var(--tile);
+  color: var(--pri);
+  border-radius: var(--r-sm);
+}
+.rsl-home .home-kpi-icon svg {
+  width: 22px;
+  height: 22px;
+}
+.rsl-home .home-kpi-value {
+  display: block;
+  margin: 3px 0 4px;
+  overflow-wrap: anywhere;
+  font-size: clamp(21px, 2.4vw, 30px);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.02em;
+  line-height: 1.15;
+}
+.rsl-home .home-kpi-note {
+  display: block;
+}
+.rsl-home .home-two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.rsl-home .home-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: start;
+  gap: 12px;
+}
+.rsl-home .home-section-head h3 {
+  margin-bottom: 4px;
+}
+.rsl-home .home-section-head p {
+  margin: 0;
+}
+.rsl-home .home-trend-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.rsl-home .home-trend-options .shiny-input-container {
+  width: auto;
+  margin-bottom: 0;
+}
+.rsl-home .home-caption {
+  margin: 10px 0 0;
+  font-size: 12px;
+}
+.rsl-home .home-two th:first-child,
+.rsl-home .home-two td:first-child {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.rsl-home .home-num {
+  text-align: right;
+}
+.rsl-home .home-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 16px;
+  margin: 0;
+}
+.rsl-home .home-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.rsl-home .home-highlight-card h3 {
+  margin-bottom: 4px;
+}
+.rsl-home .home-highlight-intro {
+  margin: 0 0 12px;
+  font-size: 13px;
+}
+.rsl-home .home-highlights {
+  display: grid;
+  gap: 8px;
+}
+.rsl-home .home-highlight {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(85px, auto);
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--bd);
+  border-radius: var(--r-md);
+  background: var(--card);
+  padding: 11px 12px;
+}
+.rsl-home .home-highlight-copy h4 {
+  margin: 0 0 2px;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--mu);
+}
+.rsl-home .home-highlight-copy strong,
+.rsl-home .home-highlight-metric b {
+  display: block;
+  font-size: 17px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.rsl-home .home-highlight-metric {
+  max-width: 125px;
+  text-align: right;
+}
+.rsl-home .home-highlight-metric b {
+  color: var(--pri);
+  font-size: 21px;
+  font-variant-numeric: tabular-nums;
+}
+.rsl-home .home-highlight-metric span {
+  display: block;
+  margin-top: 3px;
+  color: var(--mu);
+  font-size: 11px;
+  line-height: 1.3;
+}
+.rsl-home .home-action.btn {
+  max-width: 100%;
+  min-height: 38px;
+  border: 1px solid var(--pri) !important;
+  border-radius: 8px !important;
+  background: var(--card) !important;
+  color: var(--pri) !important;
+  box-shadow: none !important;
+  white-space: normal;
+}
+.rsl-home .home-action.btn:hover {
+  background: var(--pri-d) !important;
+  border-color: var(--pri-d) !important;
+  color: #fff !important;
+}
+.rsl-home .home-action.btn:focus-visible {
+  outline: 2px solid var(--pri);
+  outline-offset: 2px;
+}
+.rsl-home .home-highlight-link {
+  align-self: flex-start;
+  margin-top: 12px;
+}
+@media (max-width: 560px) {
+  .rsl-home .home-highlight {
+    gap: 7px;
+    padding: 10px 8px;
+  }
+  .rsl-home .home-highlight-metric {
+    max-width: 92px;
+  }
+  .rsl-home .home-highlight-metric b {
+    font-size: 18px;
+  }
+}
+.rsl-home .home-quality-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+  margin: 14px 0 0;
+}
+.rsl-home .home-quality-counts dt {
+  font-size: 12px;
+  color: var(--mu);
+}
+.rsl-home .home-quality-counts dd {
+  margin: 2px 0 0;
+  font-size: 19px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.rsl-home .home-quality .msg:first-of-type {
+  margin-top: 12px;
+}
+.rsl-home .home-quality .msg:last-child {
+  margin-bottom: 0;
+}
+@media (max-width: 1120px) {
+  .rsl-home .home-kpi {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rsl-home .home-filter {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .rsl-home .home-filter > .shiny-input-container:has(.input-daterange) {
+    grid-column: auto;
+  }
+}
+@media (max-width: 950px) {
+  .rsl-home .home-two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 560px) {
+  .rsl-home .home-filter {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rsl-home .home-trend-options .shiny-input-container {
+    width: 100%;
+  }
+  .rsl-home .home-trend-options {
+    width: 100%;
+  }
+  .rsl-home .card,
+  .rsl-home .home-dataset {
+    padding: 16px;
+  }
+  .rsl-home .home-kpi {
+    gap: 10px;
+  }
+  .rsl-home .home-kpi .home-kpi-card {
+    padding: 12px;
+  }
+  .rsl-home .home-kpi-icon {
+    width: 30px;
+    height: 30px;
+  }
+  .rsl-home .home-kpi-icon svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+@media (max-width: 350px) {
+  .rsl-home .home-kpi {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.rsl-home .home-trend-calendar {
+  grid-template-columns: minmax(0, 2fr) minmax(285px, 1fr);
+}
+.rsl-home .home-calendar .shiny-input-container {
+  width: 100%;
+  max-width: 180px;
+  margin-bottom: 10px;
+}
+.rsl-home .home-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.rsl-home .home-calendar-weekday {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--mu);
+}
+.rsl-home .home-calendar-day {
+  display: grid;
+  place-items: center;
+  min-height: 32px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.rsl-home button.home-calendar-day {
+  cursor: pointer;
+}
+.rsl-home button.home-calendar-day:hover {
+  border-color: currentColor;
+}
+.rsl-home button.home-calendar-day:focus-visible {
+  outline: 2px solid var(--pri);
+  outline-offset: 1px;
+}
+.rsl-home button.home-calendar-day[aria-pressed="true"] {
+  color: #59260d;
+  background: #fff2e6;
+  border-color: #bc5017;
+  box-shadow: inset 0 0 0 1px #bc5017;
+  font-weight: 750;
+}
+.rsl-home .home-calendar-day.is-outside { color: var(--mu); opacity: .55; }
+.rsl-home .home-calendar-day.is-missing { border: 1px dashed var(--mu); color: var(--mu); }
+.rsl-home .home-calendar-day.level-0 { color: var(--tx); border-color: var(--bd); background: var(--card); }
+.rsl-home .home-calendar-day.level-1 { color: #241c55; background: #eeeaff; }
+.rsl-home .home-calendar-day.level-2 { color: #241c55; background: #d9ceff; }
+.rsl-home .home-calendar-day.level-3 { color: #241c55; background: #b19cff; }
+.rsl-home .home-calendar-day.level-4 { color: #fff; background: #6548cf; }
+.rsl-home .home-calendar-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin-top: 10px;
+  font-size: 11px;
+}
+.rsl-home .home-calendar-key .home-calendar-day {
+  width: 12px;
+  min-height: 12px;
+  border-radius: 3px;
+}
+.rsl-home .home-calendar-detail {
+  margin-bottom: 12px;
+}
+.rsl-home .home-calendar-hint {
+  margin: 0;
+  font-size: 12px;
+}
+.rsl-home .home-calendar-selection {
+  padding: 11px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--bd);
+  border-inline-start: 3px solid #e66a19;
+  background: var(--tile);
+}
+.rsl-home .home-calendar-selection > span,
+.rsl-home .home-calendar-selection > strong {
+  display: block;
+}
+.rsl-home .home-calendar-selection > span {
+  font-size: 11px;
+  font-weight: 650;
+}
+.rsl-home .home-calendar-selection > strong {
+  margin-top: 2px;
+  font-size: 14px;
+}
+.rsl-home .home-calendar-values {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 8px 0 0;
+}
+.rsl-home .home-calendar-values dt {
+  color: var(--mu);
+  font-size: 11px;
+}
+.rsl-home .home-calendar-values dd {
+  margin: 2px 0 0;
+  font-size: clamp(16px, 2vw, 21px);
+  font-weight: 800;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1080px) {
+  .rsl-home .home-trend-calendar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

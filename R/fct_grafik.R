@@ -26,15 +26,21 @@ rapikan_plotly <- function(p) {
     plotly::config(displayModeBar = FALSE)
 }
 
-grafik_bar <- function(tab, x, judul, xlab, ylab, persen = FALSE) {
+grafik_bar <- function(tab, x, judul, xlab, ylab, persen = FALSE, info_cakupan = FALSE) {
   tab$.x <- factor(tab[[x]], levels = unique(tab[[x]]))
   tab$.hi <- tab$nilai == max(tab$nilai)
   tab$.tip <- paste0(tab$.x, ": ", fmt_id(tab$nilai), if (persen) "%" else "")
+  if (info_cakupan) {
+    tab$.tip <- paste0(htmltools::htmlEscape(as.character(tab$.x)), ": ", fmt_id(tab$nilai),
+                      "<br>Pengamatan: ", fmt_id(tab$pengamatan, 0),
+                      " · Hari tercakup: ", fmt_id(tab$hari_diamati, 0))
+  }
   p <- ggplot2::ggplot(tab, ggplot2::aes(.x, nilai, fill = .hi, text = .tip)) +
     ggplot2::geom_col(width = .7) +
     ggplot2::scale_fill_manual(values = c(`TRUE` = WARNA_AKSEN, `FALSE` = WARNA_UTAMA), guide = "none") +
     ggplot2::labs(title = judul, x = xlab, y = ylab) + tema_rsl()
-  rapikan_plotly(plotly::ggplotly(p, tooltip = "text"))
+  hasil <- plotly::ggplotly(p, tooltip = "text")
+  rapikan_plotly(plotly::layout(hasil, showlegend = FALSE))
 }
 
 grafik_heatmap <- function(tab, judul, ukuran_label) {
