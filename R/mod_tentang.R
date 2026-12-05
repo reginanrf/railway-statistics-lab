@@ -45,6 +45,7 @@ mod_tentang_ui <- function(id) {
                   tags$li("Kuartil/persentil: interpolasi linear (quantile type 7)."),
                   tags$li("Rata-rata kelompok = rata-rata jumlah penumpang per baris pengamatan; persentase = nilai kelompok / total × 100."),
                   tags$li("Jenis hari turunan: Sabtu–Minggu = Akhir pekan, lainnya = Hari kerja. Hari libur hanya jika ada di kolom jenis_hari."),
+                  tags$li("Penanda acara melengkapi jenis hari. Pembanding hari acara memakai pengamatan tanpa penanda pada hari dalam pekan, jenis hari, jam, dan stasiun yang sama."),
                   tags$li("Jam sibuk (perbandingan): 06.00–09.59 dan 16.00–19.59; % beda = (A − B) / B × 100."))),
       div(class = "card", h3("Batasan"),
           tags$ul(class = "ip",

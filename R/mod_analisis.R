@@ -7,6 +7,7 @@
 mod_analisis_ui <- function(id) {
   ns <- NS(id)
   kond <- function(nilai) sprintf("input['%s'] == '%s'", ns("jenis"), nilai)
+  kondisi_banding_acara <- paste(kond("cmp"), "&&", sprintf("input['%s'] == 'acara'", ns("kelompok")))
   tagList(
     page_header("Analisis", sub = "Statistik Deskriptif, Distribusi, Perbandingan Deskriptif",
                 lencana = uiOutput(ns("lencana"), inline = TRUE)),
@@ -17,7 +18,7 @@ mod_analisis_ui <- function(id) {
                                    choices = c("Statistik Deskriptif" = "desc", "Distribusi" = "dist", "Perbandingan Deskriptif" = "cmp"))),
                   div(class = "split",
                       div(class = "card cfg", h3("Pengaturan analisis"),
-                          mod_filter_ui(ns("filter")),
+                          mod_filter_ui(ns("filter"), kondisi_acara = paste0("!(", kondisi_banding_acara, ")")),
                           div(class = "fb",
                               conditionalPanel(kond("desc"), selectInput(ns("variabel"), "Variabel", choices = "jumlah_penumpang")),
                               conditionalPanel(kond("dist"),
@@ -26,7 +27,10 @@ mod_analisis_ui <- function(id) {
                               conditionalPanel(kond("cmp"),
                                                selectInput(ns("kelompok"), "Kelompok", c("Hari kerja vs akhir pekan" = "kerja_akhir_pekan",
                                                                                          "Hari kerja vs hari libur" = "kerja_libur",
-                                                                                         "Jam sibuk (06–09 & 16–19) vs lainnya" = "jam_sibuk")),
+                                                                                         "Jam sibuk (06–09 & 16–19) vs lainnya" = "jam_sibuk",
+                                                                                         "Hari acara vs tanpa penanda acara" = "acara")),
+                                               conditionalPanel(kondisi_banding_acara,
+                                                                selectInput(ns("kategori_banding"), "Kategori yang dibandingkan", c("Semua kategori" = ""))),
                                                selectInput(ns("ukuran"), "Ukuran grafik", c("Rata-rata", "Total", "Median", "Minimum", "Maksimum", "Std. deviasi"))),
                               actionButton(ns("jalankan"), "Jalankan Analisis", class = "btn")),
                           uiOutput(ns("n_sesuai"))),
@@ -37,7 +41,22 @@ mod_analisis_ui <- function(id) {
 mod_analisis_server <- function(id, state) {
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
-    data_f <- mod_filter_server("filter", reactive(state$data))
+    banding_acara <- reactive(identical(input$jenis, "cmp") && identical(input$kelompok, "acara"))
+    dataset_diimpor <- eventReactive(state$dimuat, state$data)
+    data_f <- mod_filter_server("filter", reactive(state$data), dataset_diimpor = dataset_diimpor,
+                                pakai_filter_acara = reactive(!banding_acara()))
+    observeEvent(state$data, {
+      kategori <- sort(unique(state$data$kategori_acara[nzchar(state$data$kategori_acara)]))
+      terpilih <- atau(input$kategori_banding, "")
+      if (!terpilih %in% kategori) terpilih <- ""
+      updateSelectInput(session, "kategori_banding", choices = c("Semua kategori" = "", kategori), selected = terpilih)
+    })
+
+    pengaturan <- reactive(switch(input$jenis,
+      desc = "desc",
+      dist = c("dist", input$dist, input$agregasi),
+      cmp = c("cmp", input$kelompok, input$ukuran, if (banding_acara()) input$kategori_banding)
+    ))
 
     output$lencana <- renderUI({
       req(state$data)
@@ -53,7 +72,7 @@ mod_analisis_server <- function(id, state) {
              " Aturan jam sibuk (ditetapkan eksplisit): 06.00–09.59 dan 16.00–19.59.")
     })
 
-    hasil <- eventReactive(input$jalankan, {
+    hasil_dihitung <- eventReactive(input$jalankan, {
       validate(need(!is.null(state$data), "Unggah dataset di menu Data terlebih dahulu."))
       df <- data_f()
       validate(need(nrow(df) > 0, "Tidak ada data pada filter yang dipilih."))
@@ -61,11 +80,23 @@ mod_analisis_server <- function(id, state) {
         out <- switch(input$jenis,
                       desc = hitung_analisis_desc(df),
                       dist = hitung_analisis_dist(df, input$dist, input$agregasi),
-                      cmp  = hitung_analisis_cmp(df, input$kelompok, input$ukuran))
-        out$n_obs <- nrow(df); out$n_hari <- dplyr::n_distinct(df$tanggal)
+                      cmp  = hitung_analisis_cmp(df, input$kelompok, input$ukuran, atau(input$kategori_banding, "")))
+        if (is.null(out$n_obs)) out$n_obs <- nrow(df)
+        if (is.null(out$n_hari)) out$n_hari <- dplyr::n_distinct(df$tanggal)
         out$jenis <- input$jenis
+        out$dimuat <- state$dimuat
+        out$data_filter <- df
+        out$pengaturan <- pengaturan()
         out
       })
+    })
+
+    hasil <- reactive({
+      h <- hasil_dihitung()
+      validate(need(identical(h$dimuat, state$dimuat) && identical(h$data_filter, data_f()) &&
+                      identical(h$pengaturan, pengaturan()),
+                    "Data atau pengaturan berubah. Tekan Jalankan Analisis untuk memperbarui hasil."))
+      h
     })
 
     output$ui_hasil <- renderUI({
@@ -137,14 +168,30 @@ hitung_analisis_dist <- function(df, jenis, ukuran) {
        plot1 = grafik_bar(tab, "jenis_hari", paste("Distribusi menurut jenis hari:", satuan), "Jenis hari", satuan, ukuran == "persen"), plot2 = NULL)
 }
 
-hitung_analisis_cmp <- function(df, kelompok, ukuran) {
-  df2 <- siapkan_kelompok(df, kelompok)
+hitung_analisis_cmp <- function(df, kelompok, ukuran, kategori_acara = "") {
+  df2 <- siapkan_kelompok(df, kelompok, kategori_acara)
   cmp <- bandingkan(df2)
-  validate(need(!is.null(cmp), "Salah satu kelompok tidak memiliki data pada filter ini (mis. kategori 'Hari libur' tidak ada di dataset)."))
+  acara <- kelompok == "acara"
+  pesan_kosong <- if (acara) {
+    "Diperlukan pengamatan hari acara dan pengamatan tanpa penanda pada hari dalam pekan, jenis hari, jam, dan stasiun yang sama. Coba perluas periode atau ubah filter."
+  } else {
+    "Salah satu kelompok tidak memiliki data pada filter ini (mis. kategori 'Hari libur' tidak ada di dataset)."
+  }
+  validate(need(!is.null(cmp), pesan_kosong))
   g <- cmp$kelompok; r <- cmp$tabel[cmp$tabel$Ukuran == ukuran, ]
   tab_plot <- tibble::tibble(kelompok = g, nilai = c(r[[g[1]]], r[[g[2]]]))
+  catatan <- if (acara) {
+    jumlah_hari <- vapply(g, function(k) dplyr::n_distinct(df2$tanggal[df2$kelompok == k]), integer(1))
+    sprintf("%s. %s: %s hari. %s: %s hari. Pencocokan menurut hari dalam pekan, jenis hari, jam, dan stasiun. Total dipengaruhi cakupan pengamatan. Selisih bersifat deskriptif.",
+            if (nzchar(kategori_acara)) paste("Kategori:", kategori_acara) else "Semua kategori",
+            g[1], jumlah_hari[1], g[2], jumlah_hari[2])
+  } else {
+    "Perbandingan ini bersifat deskriptif, bukan uji signifikansi statistik."
+  }
   list(tabel = dplyr::mutate(cmp$tabel, dplyr::across(where(is.numeric), ~ round(.x, 2))),
-       catatan = "Perbandingan ini bersifat deskriptif, bukan uji signifikansi statistik.",
+       n_obs = if (acara) nrow(df2),
+       n_hari = if (acara) dplyr::n_distinct(df2$tanggal),
+       catatan = catatan,
        interpretasi = interpretasi_perbandingan(cmp, ukuran),
        plot1 = grafik_bar(tab_plot, "kelompok", paste("Perbandingan:", ukuran), "Kelompok", ukuran),
        plot2 = grafik_boxplot(df2, "Sebaran jumlah penumpang per kelompok"))
