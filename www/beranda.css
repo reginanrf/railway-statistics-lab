@@ -194,20 +194,13 @@
 }
 .rsl-home .home-highlight {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) minmax(85px, auto);
+  grid-template-columns: minmax(0, 1fr) minmax(85px, auto);
   align-items: center;
   gap: 10px;
   border: 1px solid var(--bd);
   border-radius: var(--r-md);
-  background: color-mix(in srgb, var(--tile) 55%, var(--card));
+  background: var(--card);
   padding: 11px 12px;
-}
-.rsl-home .home-highlight-icon svg {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.7;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 .rsl-home .home-highlight-copy h4 {
   margin: 0 0 2px;
@@ -238,20 +231,33 @@
   font-size: 11px;
   line-height: 1.3;
 }
+.rsl-home .home-action.btn {
+  max-width: 100%;
+  min-height: 38px;
+  border: 1px solid var(--pri) !important;
+  border-radius: 8px !important;
+  background: var(--card) !important;
+  color: var(--pri) !important;
+  box-shadow: none !important;
+  white-space: normal;
+}
+.rsl-home .home-action.btn:hover {
+  background: var(--pri-d) !important;
+  border-color: var(--pri-d) !important;
+  color: #fff !important;
+}
+.rsl-home .home-action.btn:focus-visible {
+  outline: 2px solid var(--pri);
+  outline-offset: 2px;
+}
 .rsl-home .home-highlight-link {
   align-self: flex-start;
-  max-width: 100%;
   margin-top: 12px;
-  white-space: normal;
 }
 @media (max-width: 560px) {
   .rsl-home .home-highlight {
     gap: 7px;
     padding: 10px 8px;
-  }
-  .rsl-home .home-highlight-icon {
-    width: 28px;
-    height: 28px;
   }
   .rsl-home .home-highlight-metric {
     max-width: 92px;

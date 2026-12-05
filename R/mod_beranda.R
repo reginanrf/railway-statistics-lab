@@ -23,9 +23,8 @@ kartu_indikator_beranda <- function(label, nilai, keterangan, simbol) {
   )
 }
 
-kartu_sorotan_beranda <- function(label, kelompok, rata_rata, simbol) {
+kartu_sorotan_beranda <- function(label, kelompok, rata_rata) {
   div(class = "home-highlight",
-      span(class = "home-kpi-icon home-highlight-icon", `aria-hidden` = "true", ikon(simbol)),
       div(class = "home-highlight-copy",
           h4(label),
           strong(paste(kelompok, collapse = ", "))),
@@ -82,7 +81,7 @@ mod_beranda_ui <- function(id) {
                 div(class = "card home-highlight-card", h3("Sorotan"),
                     p(class = "mu home-highlight-intro", "Rata-rata tertinggi pada cakupan data yang dipilih."),
                     uiOutput(ns("sorotan")),
-                    actionButton(ns("ke_distribusi"), "Buka analisis distribusi", class = "btn s btn-sm home-highlight-link")))),
+                    actionButton(ns("ke_distribusi"), "Buka analisis distribusi", class = "btn btn-sm home-action home-highlight-link")))),
           uiOutput(ns("kualitas")))),
     top = TRUE
   )
@@ -400,8 +399,8 @@ mod_beranda_server <- function(id, state, ke_halaman) {
       jam <- jam[jam$nilai == max(jam$nilai), ]
       jenis <- jenis[jenis$nilai == max(jenis$nilai), ]
       div(class = "home-highlights",
-          kartu_sorotan_beranda("Jam keberangkatan", sprintf("%02d:00", jam$jam), jam$nilai[1], "Dist"),
-          kartu_sorotan_beranda("Jenis hari", jenis$jenis_hari, jenis$nilai[1], "Stat"))
+          kartu_sorotan_beranda("Jam keberangkatan", sprintf("%02d:00", jam$jam), jam$nilai[1]),
+          kartu_sorotan_beranda("Jenis hari", jenis$jenis_hari, jenis$nilai[1]))
     })
 
     output$kualitas <- renderUI({
@@ -410,7 +409,7 @@ mod_beranda_server <- function(id, state, ke_halaman) {
       div(class = "card home-quality",
           div(class = "home-section-head",
               div(h3("Kualitas data"), p(class = "mu", "Hasil pemeriksaan file saat dimuat.")),
-              actionButton(ns("ke_kualitas"), "Lihat detail data", class = "btn s btn-sm")),
+              actionButton(ns("ke_kualitas"), "Lihat detail data", class = "btn btn-sm home-action")),
           tags$dl(class = "home-quality-counts",
                   tags$div(tags$dt("Baris diperiksa"), tags$dd(fmt_id(nilai[["diperiksa"]], 0))),
                   tags$div(tags$dt("Baris valid"), tags$dd(fmt_id(nilai[["valid"]], 0))),
