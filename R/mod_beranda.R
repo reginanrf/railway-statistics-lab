@@ -1,5 +1,28 @@
 # Beranda: dataset, cakupan pilihan, ringkasan penumpang, dan navigasi analisis.
 
+kartu_indikator_beranda <- function(label, nilai, keterangan, simbol) {
+  jalur <- switch(
+    simbol,
+    penumpang = "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M21 21v-2a4 4 0 0 0-3-3.87 M12 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0 M16 4.13a3 3 0 0 1 0 5.74",
+    rata_rata = "M4 19h16 M7 15v-3 M12 15V7 M17 15v-5",
+    kalender = "M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2 M7 3v4 M17 3v4 M3 10h18 M8 15l2 2 5-5",
+    pengamatan = "M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2 M3 9h18 M3 14h18 M9 9v11"
+  )
+  div(
+    class = "card home-kpi-card",
+    div(
+      class = "home-kpi-heading",
+      span(class = "home-kpi-label", label),
+      span(class = "home-kpi-icon",
+           tags$svg(viewBox = "0 0 24 24", fill = "none", stroke = "currentColor",
+                    `stroke-width` = 1.7, `stroke-linecap` = "round", `stroke-linejoin` = "round",
+                    `aria-hidden` = "true", focusable = "false", tags$path(d = jalur)))
+    ),
+    tags$b(class = "home-kpi-value", nilai),
+    span(class = "home-kpi-note", keterangan)
+  )
+}
+
 mod_beranda_ui <- function(id) {
   ns <- NS(id)
   page_body(
@@ -142,10 +165,14 @@ mod_beranda_server <- function(id, state, ke_halaman) {
       d <- data_f()
       req(nrow(d) > 0)
       div(class = "g home-kpi",
-          kartu_stat("Total penumpang", fmt_id(sum(d$jumlah_penumpang)), "Pada cakupan terpilih"),
-          kartu_stat("Rata-rata penumpang", fmt_id(mean(d$jumlah_penumpang)), "Per pengamatan"),
-          kartu_stat("Hari tercakup", fmt_id(dplyr::n_distinct(d$tanggal), 0), "Tanggal dengan pengamatan"),
-          kartu_stat("Jumlah pengamatan", fmt_id(nrow(d), 0), "Baris valid dalam cakupan"))
+          kartu_indikator_beranda("Total penumpang", fmt_id(sum(d$jumlah_penumpang)),
+                                 "Pada cakupan terpilih", "penumpang"),
+          kartu_indikator_beranda("Rata-rata penumpang", fmt_id(mean(d$jumlah_penumpang)),
+                                 "Per pengamatan", "rata_rata"),
+          kartu_indikator_beranda("Hari tercakup", fmt_id(dplyr::n_distinct(d$tanggal), 0),
+                                 "Tanggal dengan pengamatan", "kalender"),
+          kartu_indikator_beranda("Jumlah pengamatan", fmt_id(nrow(d), 0),
+                                 "Baris valid dalam cakupan", "pengamatan"))
     })
 
     output$tren <- plotly::renderPlotly({

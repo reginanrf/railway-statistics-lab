@@ -51,9 +51,52 @@
 .rsl-home .home-kpi {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
-.rsl-home .home-kpi b {
+.rsl-home .home-kpi-card {
+  border: 1.5px solid color-mix(in srgb, var(--pri) 48%, var(--bd));
+  padding: 16px 18px;
+}
+.rsl-home .home-kpi-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 36px;
+}
+.rsl-home .home-kpi-label,
+.rsl-home .home-kpi-note {
+  color: var(--mu);
+  font-size: 12px;
+  line-height: 1.35;
+}
+.rsl-home .home-kpi-label {
+  font-weight: 650;
+}
+.rsl-home .home-kpi-icon {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  background: var(--tile);
+  color: var(--pri);
+  border-radius: var(--r-sm);
+}
+.rsl-home .home-kpi-icon svg {
+  width: 22px;
+  height: 22px;
+}
+.rsl-home .home-kpi-value {
+  display: block;
+  margin: 3px 0 4px;
   overflow-wrap: anywhere;
   font-size: clamp(21px, 2.4vw, 30px);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.02em;
+  line-height: 1.15;
+}
+.rsl-home .home-kpi-note {
+  display: block;
 }
 .rsl-home .home-two {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -166,8 +209,16 @@
   .rsl-home .home-kpi {
     gap: 10px;
   }
-  .rsl-home .home-kpi .card {
-    padding: 12px 12px 12px 14px;
+  .rsl-home .home-kpi .home-kpi-card {
+    padding: 12px;
+  }
+  .rsl-home .home-kpi-icon {
+    width: 30px;
+    height: 30px;
+  }
+  .rsl-home .home-kpi-icon svg {
+    width: 18px;
+    height: 18px;
   }
 }
 @media (max-width: 350px) {
