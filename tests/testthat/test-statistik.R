@@ -31,3 +31,47 @@ test_that("dataset tanpa jumlah_penumpang ditolak", {
   expect_equal(h$status, "bad")
   expect_null(h$data)
 })
+
+test_that("kategori acara opsional dan tidak mengubah jenis hari", {
+  raw <- data.frame(tanggal = c("2026-10-10", "2026-10-11", "2026-10-12"),
+                    jam_keberangkatan = "18:00", jumlah_penumpang = 100)
+  expect_false(any(ada_acara(proses_dataset(raw)$data)))
+  raw$kategori_acara <- c(" konser ", NA, "")
+  raw$nama_acara <- c("", "Acara komunitas", "")
+  d <- proses_dataset(raw)$data
+  expect_equal(d$kategori_acara, c("Konser", "Lainnya", ""))
+  expect_equal(ada_acara(d), c(TRUE, TRUE, FALSE))
+  expect_equal(d$jenis_hari, c("Akhir pekan", "Akhir pekan", "Hari kerja"))
+})
+
+test_that("penandaan berlaku pada tanggal dan stasiun yang dipilih", {
+  raw <- data.frame(tanggal = c(rep("2026-10-10", 3), "2026-10-17"),
+                    jam_keberangkatan = c("18:00", "18:00", "19:00", "18:00"),
+                    jumlah_penumpang = 100, stasiun = c("Bandung", "Gambir", "Gambir", "Gambir"))
+  d <- proses_dataset(raw)$data
+  tgl <- as.Date("2026-10-10")
+  d <- tandai_acara(d, tgl, "Gambir", "Konser", "Konser A")
+  expect_equal(ada_acara(d), c(FALSE, TRUE, TRUE, FALSE))
+  expect_equal(tandai_acara(d, tgl, "", "", "")$kategori_acara, rep("", 4))
+  expect_null(tandai_acara(d, tgl, "Bogor", "Konser", ""))
+
+  ekspor <- dplyr::rename(d, jam_keberangkatan = jam)
+  hasil <- proses_dataset(ekspor)$data
+  expect_equal(hasil[c("kategori_acara", "nama_acara")], d[c("kategori_acara", "nama_acara")])
+})
+
+test_that("perbandingan acara hanya memakai hari, jam, dan stasiun yang sepadan", {
+  raw <- data.frame(tanggal = c("2026-10-10", "2026-10-17", "2026-10-24", "2026-10-11",
+                               "2026-10-31", "2026-10-17", "2026-10-10"),
+                    jam_keberangkatan = c(rep("18:00", 5), "18:00", "19:00"),
+                    jumlah_penumpang = c(200, 100, 300, 900, 800, 700, 600),
+                    stasiun = c(rep("Gambir", 5), "Bandung", "Gambir"),
+                    jenis_hari = c(rep("Akhir pekan", 4), "Hari libur", "Akhir pekan", "Akhir pekan"),
+                    kategori_acara = c("Konser", "", "Festival", "", "", "", "Konser"))
+  d <- proses_dataset(raw)$data
+  cocok <- siapkan_kelompok(d, "acara", "Konser")
+  expect_equal(cocok$jumlah_penumpang, c(200, 100))
+  expect_equal(cocok$kelompok, c("Hari acara", "Tanpa penanda acara"))
+  expect_null(bandingkan(siapkan_kelompok(d, "acara", "Pameran")))
+  expect_match(interpretasi_perbandingan(bandingkan(cocok), "Std. deviasi"), "belum tersedia")
+})
