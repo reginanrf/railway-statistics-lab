@@ -2,24 +2,69 @@
 # Modul filter dataset (periode, jenis hari, jam, stasiun).
 # Dipakai di menu Data dan Analisis. Mengembalikan reactive data terfilter.
 
-mod_filter_ui <- function(id, extra_ui = NULL, kondisi_acara = "true") {
+
+mod_filter_ui <- function(id, extra_ui = NULL, kondisi_acara = "true",
+                          layout = c("stacked", "grid")) {
   ns <- NS(id)
-  div(class = "filter-bar",
-      dateRangeInput(
-        ns("periode"),
-        "Periode tanggal",
-        start = NULL,
-        end = NULL,
-        language = "id",
-        format = "dd/mm/yyyy"
+  layout <- match.arg(layout)
+
+  div(
+    class = paste("filter-bar", paste0("filter-layout-", layout)),
+
+    div(
+      class = "filter-row filter-row-1",
+      div(class = "filter-cell filter-periode",
+          dateRangeInput(
+            ns("periode"), "Periode tanggal",
+            start = NULL, end = NULL,
+            language = "id", format = "dd/mm/yyyy",
+            width = "100%"
+          )
       ),
-      selectInput(ns("jenis"), "Jenis hari", choices = c("Semua" = "")),
-      selectInput(ns("jam"), "Jam keberangkatan", choices = c("Semua" = "")),
-      uiOutput(ns("ui_stasiun")),
-      conditionalPanel(kondisi_acara,
-                       selectInput(ns("acara"), "Hari khusus / acara", choices = c("Semua" = ""))),
-      actionButton(ns("reset"), "Reset filter", class = "btn-sm btn-outline-primary"),
-      extra_ui
+      div(class = "filter-cell filter-jenis",
+          selectInput(
+            ns("jenis"), "Jenis hari",
+            choices = c("Semua" = ""),
+            width = "100%"
+          )
+      ),
+      div(class = "filter-cell filter-jam",
+          selectInput(
+            ns("jam"), "Jam keberangkatan",
+            choices = c("Semua" = ""),
+            width = "100%"
+          )
+      )
+    ),
+
+    div(
+      class = "filter-row filter-row-2",
+      div(class = "filter-cell filter-stasiun",
+          uiOutput(ns("ui_stasiun"))
+      ),
+      div(class = "filter-cell filter-acara",
+          conditionalPanel(
+            kondisi_acara,
+            selectInput(
+              ns("acara"), "Hari khusus / acara",
+              choices = c("Semua" = ""),
+              width = "100%"
+            )
+          )
+      )
+    ),
+
+    div(
+      class = "filter-row filter-row-3",
+      div(class = "filter-cell filter-reset",
+          actionButton(
+            ns("reset"), "Reset filter",
+            class = "btn-sm btn-outline-primary",
+            width = "100%"
+          )
+      ),
+      div(class = "filter-cell filter-unduh", extra_ui)
+    )
   )
 }
 

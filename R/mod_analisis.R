@@ -18,7 +18,7 @@ mod_analisis_ui <- function(id) {
                                    choices = c("Statistik Deskriptif" = "desc", "Distribusi" = "dist", "Perbandingan Deskriptif" = "cmp"))),
                   div(class = "split",
                       div(class = "card cfg", h3("Pengaturan analisis"),
-                          mod_filter_ui(ns("filter"), kondisi_acara = paste0("!(", kondisi_banding_acara, ")")),
+                          mod_filter_ui(ns("filter"), layout = "stacked", kondisi_acara = paste0("!(", kondisi_banding_acara, ")")),
                           div(class = "fb",
                               conditionalPanel(kond("desc"), selectInput(ns("variabel"), "Variabel", choices = "jumlah_penumpang")),
                               conditionalPanel(kond("dist"),

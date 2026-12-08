@@ -26,8 +26,10 @@ mod_data_ui <- function(id) {
                                            downloadButton(
                                              ns("unduh"),
                                              "Unduh data terfilter (CSV)",
-                                             class = "btn s btn-sm"
-                                           )
+                                             class = "btn s btn-sm",
+                                             width = "100%"
+                                           ),
+                                           layout = "grid"
                                          )
                                      ),
                                      div(class = "card", h3("Data preview"), DT::DTOutput(ns("preview")))))))
@@ -85,8 +87,10 @@ mod_data_server <- function(id, state) {
         return(invisible(NULL))
       }
       state$data <- hasil
-      showNotification(if (nzchar(kategori)) "Penanda acara disimpan." else "Penanda acara dihapus.",
-                       type = "message")
+      showNotification(
+        if (nzchar(kategori)) "Penanda acara disimpan." else "Penanda acara dihapus.",
+        type = "default"
+      )
     }
 
     observeEvent(input$simpan_acara, {
@@ -126,7 +130,17 @@ mod_data_server <- function(id, state) {
       }, "")
       DT::datatable(d, rownames = FALSE, escape = TRUE, selection = "none",
                     colnames = paste0(names(d), " · ", tipe),
-                    options = list(pageLength = 15, dom = "ftip", language = list(search = "Cari:", info = "_TOTAL_ baris", paginate = list(previous = "‹", `next` = "›"))))
+                    options = list(
+                      pageLength = 15,
+                      dom = "ftip",
+                      scrollX = TRUE,
+                      autoWidth = TRUE,
+                      language = list(
+                        search = "Cari:",
+                        info = "_TOTAL_ baris",
+                        paginate = list(previous = "‹", `next` = "›")
+                      )
+                    ))
     })
     output$unduh <- downloadHandler(
       filename = function() "dataset_aktif.csv",

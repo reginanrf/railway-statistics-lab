@@ -233,6 +233,92 @@ table.dataTable.no-footer{border-bottom:0}table.dataTable thead th,table.dataTab
  .utabs{overflow-x:auto;overflow-y:hidden;gap:18px}.utabs .shiny-options-group{gap:18px}.utabs label{margin-bottom:0!important}
  .hero{padding:20px}.hero h2{font-size:24px}}
 @media(max-width:560px){.sc3{grid-template-columns:1fr}}
+
+/* ===== FILTER MENU DATA SAJA ===== */
+.filter-bar.filter-layout-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+  align-items: end;
+}
+
+.filter-layout-grid .filter-row {
+  display: contents;
+}
+
+.filter-layout-grid .filter-periode {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.filter-layout-grid .filter-jenis {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.filter-layout-grid .filter-jam {
+  grid-column: 3;
+  grid-row: 1;
+}
+
+.filter-layout-grid .filter-stasiun {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.filter-layout-grid .filter-acara {
+  grid-column: 2 / 4;
+  grid-row: 2;
+}
+
+.filter-layout-grid .filter-reset {
+  grid-column: 1;
+  grid-row: 3;
+}
+
+.filter-layout-grid .filter-unduh {
+  grid-column: 2 / 4;
+  grid-row: 3;
+}
+
+.filter-layout-grid .filter-cell,
+.filter-layout-grid .shiny-input-container,
+.filter-layout-grid .form-group {
+  width: 100%;
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.filter-layout-grid .input-daterange {
+  display: flex;
+  width: 100%;
+  gap: 6px;
+}
+
+.filter-layout-grid .input-daterange input {
+  flex: 1 1 0;
+  width: 50%;
+  min-width: 0;
+}
+
+.filter-layout-grid .filter-cell .btn,
+.filter-layout-grid .filter-cell .action-button {
+  width: 100%;
+  min-height: 42px;
+}
+
+/* Tampilan layar kecil */
+@media (max-width: 560px) {
+  .filter-bar.filter-layout-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .filter-layout-grid .filter-cell {
+    grid-column: 1 !important;
+    grid-row: auto !important;
+  }
+}
 )---"
 
 js_rsl <- r"---(// Navigasi sidebar: kirim pilihan ke server, tandai menu aktif, gulir ke atas.
