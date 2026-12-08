@@ -70,8 +70,6 @@ mod_beranda_ui <- function(id) {
                     plotly::plotlyOutput(ns("g_jam"), height = "255px")),
                 div(class = "card", h3("Pola menurut jenis hari"),
                     plotly::plotlyOutput(ns("g_jenis"), height = "255px"))),
-            div(class = "home-pattern-action",
-                actionButton(ns("ke_distribusi"), "Buka analisis distribusi", class = "btn btn-sm home-action")),
             div(class = "g home-trend-calendar",
               div(class = "card home-trend",
                 div(class = "home-section-head",
