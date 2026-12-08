@@ -42,9 +42,8 @@ pintasan_beranda <- list(
 kartu_sorotan_beranda <- function(label, kelompok, rata_rata) {
   div(class = "card home-highlight",
       h3(label),
-      div(class = "home-highlight-row",
-          strong(class = "home-highlight-result", paste(kelompok, collapse = ", ")),
-          p(class = "home-highlight-metric", tags$b(fmt_id(rata_rata)), " penumpang per pengamatan")))
+      strong(class = "home-highlight-result", paste(kelompok, collapse = ", ")),
+      p(class = "home-highlight-metric", tags$b(fmt_id(rata_rata)), " penumpang per pengamatan"))
 }
 
 mod_beranda_ui <- function(id) {
@@ -65,12 +64,10 @@ mod_beranda_ui <- function(id) {
             uiOutput(ns("sorotan")),
             uiOutput(ns("indikator")),
             div(class = "g home-two",
-                div(class = "card home-pattern", h3("Pola menurut jam"),
-                    p(class = "mu", "Rata-rata penumpang per pengamatan"),
-                    plotly::plotlyOutput(ns("g_jam"), height = "198px")),
-                div(class = "card home-pattern", h3("Pola menurut jenis hari"),
-                    p(class = "mu", "Rata-rata penumpang per pengamatan"),
-                    plotly::plotlyOutput(ns("g_jenis"), height = "198px"))),
+                div(class = "card", h3("Pola menurut jam"),
+                    plotly::plotlyOutput(ns("g_jam"), height = "255px")),
+                div(class = "card", h3("Pola menurut jenis hari"),
+                    plotly::plotlyOutput(ns("g_jenis"), height = "255px"))),
             div(class = "home-pattern-action",
                 actionButton(ns("ke_distribusi"), "Buka analisis distribusi", class = "btn btn-sm home-action")),
             div(class = "g home-trend-calendar",
@@ -435,34 +432,18 @@ mod_beranda_server <- function(id, state, ke_halaman) {
         )
     })
 
-    grafik_pola <- function(tab, label) {
-      req(nrow(tab) > 0)
-      puncak <- tab$nilai == max(tab$nilai)
-      tip <- paste0(htmltools::htmlEscape(label), ifelse(puncak, " · Tertinggi", ""),
-                    "<br>Rata-rata: ", fmt_id(tab$nilai), " penumpang per pengamatan",
-                    "<br>Pengamatan: ", fmt_id(tab$pengamatan, 0),
-                    " · Hari tercakup: ", fmt_id(tab$hari_diamati, 0))
-      plotly::plot_ly() |>
-        plotly::add_bars(x = label, y = tab$nilai,
-                      width = min(.6, .12 * nrow(tab)), hovertext = tip, hoverinfo = "text",
-                      marker = list(color = ifelse(puncak, WARNA_UTAMA, "#b7afea"))) |>
-        plotly::layout(showlegend = FALSE,
-                       margin = list(l = 50, r = 12, t = 12, b = 38),
-                       xaxis = list(title = "", type = "category", categoryorder = "array",
-                                    categoryarray = label, automargin = TRUE, showgrid = FALSE),
-                       yaxis = list(title = "", rangemode = "tozero", gridcolor = "#ebebf3",
-                                    nticks = 5, zerolinecolor = "#dcdbea")) |>
-        rapikan_plotly()
-    }
-
     output$g_jam <- plotly::renderPlotly({
       tab <- per_jam()
-      grafik_pola(tab, sprintf("%02d:00", tab$jam))
+      req(nrow(tab) > 0)
+      tab$jam_lbl <- sprintf("%02d:00", tab$jam)
+      plot <- grafik_bar(tab, "jam_lbl", NULL, "Jam keberangkatan", "Rata-rata per pengamatan", info_cakupan = TRUE)
+      plotly::layout(plot, xaxis = list(tickangle = -40))
     })
 
     output$g_jenis <- plotly::renderPlotly({
       tab <- per_jenis()
-      grafik_pola(tab, as.character(tab$jenis_hari))
+      req(nrow(tab) > 0)
+      grafik_bar(tab, "jenis_hari", NULL, NULL, "Rata-rata per pengamatan", info_cakupan = TRUE)
     })
 
     output$stasiun_ringkas <- renderUI({

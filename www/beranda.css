@@ -4,10 +4,6 @@
 .rsl-home .home-dataset {
   align-items: center;
   padding: 12px 18px;
-  background: #f0edff;
-  border: 1px solid #ded8f8;
-  color: var(--tx);
-  box-shadow: none;
 }
 .rsl-home .home-dataset-name {
   min-width: 0;
@@ -35,16 +31,7 @@
 .rsl-home .home-dataset p {
   flex-basis: 100%;
   margin: 0;
-  color: var(--mu);
-}
-.rsl-home .home-dataset .btn.s {
-  color: var(--pri-d) !important;
-  background: #fff !important;
-  border-color: #d7d1ee !important;
-}
-.rsl-home .home-dataset .btn:not(.s) {
-  background: var(--pri-d) !important;
-  color: #fff !important;
+  color: #fff;
 }
 .rsl-home .home-actions .btn + .btn {
   margin-left: 0;
@@ -183,13 +170,6 @@
   border-color: #d5cfed;
   min-width: 0;
 }
-.rsl-home .home-highlight-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 16px;
-  margin-top: 7px;
-}
 .rsl-home .home-highlight h3 {
   margin: 0;
   font-size: 14px;
@@ -207,23 +187,7 @@
   color: var(--mu);
 }
 .rsl-home .home-highlight-metric b {
-  color: var(--pri-d);
-  background: #eeeaff;
-  border-radius: 6px;
-  padding: 2px 6px;
-}
-.rsl-home .home-pattern {
-  min-width: 0;
-}
-.rsl-home .home-pattern h3 {
-  margin: 0;
-}
-.rsl-home .home-pattern p {
-  margin: 3px 0 8px;
-  font-size: 12px;
-}
-.rsl-home .home-pattern .barlayer .point path {
-  clip-path: inset(0 round 5px 5px 0 0) fill-box;
+  color: var(--tx);
 }
 .rsl-home .home-action.btn {
   max-width: 100%;
