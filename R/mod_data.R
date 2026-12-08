@@ -10,11 +10,12 @@ mod_data_ui <- function(id) {
                   div(
                     div(class = "card", h3("Unggah dataset"), fileInput(ns("berkas"), NULL, accept = c(".csv", ".xlsx", ".xls"), buttonLabel = "Pilih file CSV / Excel", placeholder = "Belum ada file"),
                         div(class = "data-action-buttons", actionButton(ns("jabodetabek"), "Muat data Jabodetabek 2025", class = "btn"), actionButton(ns("contoh"), "Muat contoh (simulasi)", class = "btn s")),
-                        p(class = "mu mt-2", "Kolom wajib: tanggal, jam_keberangkatan, jumlah_penumpang. Opsional: hari, jenis_hari, stasiun. Satu baris = jumlah penumpang pada satu tanggal, satu jam, dan satu stasiun (jika ada)."),
+                        p(class = "mu mt-2", "Kolom wajib: tanggal, jam_keberangkatan, jumlah_penumpang. Opsional: jenis_hari, stasiun, kategori_acara, nama_acara. Satu baris = jumlah penumpang pada satu tanggal, satu jam, dan satu stasiun (jika ada)."),
                         uiOutput(ns("status"))
                     ),
                     uiOutput(ns("isu")),
-                    uiOutput(ns("ui_ringkasan"))),
+                    uiOutput(ns("ui_ringkasan")),
+                    uiOutput(ns("ui_acara"))),
                   div(
                     uiOutput(ns("ui_kosong")),
                     conditionalPanel("output.ada_data", ns = ns,
@@ -25,8 +26,10 @@ mod_data_ui <- function(id) {
                                            downloadButton(
                                              ns("unduh"),
                                              "Unduh data terfilter (CSV)",
-                                             class = "btn s btn-sm"
-                                           )
+                                             class = "btn s btn-sm",
+                                             width = "100%"
+                                           ),
+                                           layout = "grid"
                                          )
                                      ),
                                      div(class = "card", h3("Data preview"), DT::DTOutput(ns("preview")))))))
@@ -36,7 +39,8 @@ mod_data_ui <- function(id) {
 mod_data_server <- function(id, state) {
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
-    data_f <- mod_filter_server("filter", reactive(state$data))
+    dataset_diimpor <- eventReactive(state$dimuat, state$data)
+    data_f <- mod_filter_server("filter", reactive(state$data), dataset_diimpor = dataset_diimpor)
 
     observeEvent(input$berkas, {
       f <- input$berkas
@@ -55,6 +59,45 @@ mod_data_server <- function(id, state) {
         muat_berkas_bawaan(state, "data/jabodetabek_2025.csv")
       })
     })
+
+    output$ui_acara <- renderUI({
+      d <- dataset_diimpor()
+      req(d)
+      stasiun <- sort(unique(d$stasiun[nzchar(d$stasiun)]))
+      div(class = "card",
+          h3("Tandai hari acara"),
+          dateInput(ns("tanggal_acara"), "Tanggal acara", value = min(d$tanggal),
+                    min = min(d$tanggal), max = max(d$tanggal), language = "id", format = "dd/mm/yyyy"),
+          selectInput(ns("stasiun_acara"), "Stasiun terdampak", c("Semua stasiun" = "", stasiun)),
+          selectInput(ns("kategori_acara"), "Kategori acara", KATEGORI_ACARA),
+          textInput(ns("nama_acara"), "Nama acara (opsional)"),
+          p(class = "mu", "Penandaan berlaku pada semua jam yang tercatat untuk tanggal dan stasiun terpilih. Simpan mengganti penanda sebelumnya. Unduh data terfilter untuk menyimpan penandaan."),
+          div(class = "data-action-buttons",
+              actionButton(ns("simpan_acara"), "Simpan penanda", class = "btn"),
+              actionButton(ns("hapus_acara"), "Hapus penanda", class = "btn s")))
+    })
+
+    ubah_acara <- function(kategori, nama) {
+      d <- state$data
+      req(d, input$tanggal_acara)
+      stasiun <- atau(input$stasiun_acara, "")
+      hasil <- tandai_acara(d, input$tanggal_acara, stasiun, kategori, nama)
+      if (is.null(hasil)) {
+        showNotification("Tidak ada pengamatan untuk tanggal dan stasiun tersebut.", type = "warning")
+        return(invisible(NULL))
+      }
+      state$data <- hasil
+      showNotification(
+        if (nzchar(kategori)) "Penanda acara disimpan." else "Penanda acara dihapus.",
+        type = "default"
+      )
+    }
+
+    observeEvent(input$simpan_acara, {
+      req(input$kategori_acara)
+      ubah_acara(input$kategori_acara, teks_acara(atau(input$nama_acara, "")))
+    })
+    observeEvent(input$hapus_acara, ubah_acara("", ""))
 
     output$status <- renderUI(div("File: ", strong(state$file %||% "–"), " ", badge_status(state$status)))
     output$isu <- renderUI({
@@ -85,12 +128,25 @@ mod_data_server <- function(id, state) {
         x <- d[[n]]
         if (inherits(x, c("Date", "POSIXct"))) "tanggal" else if (n == "jam") "waktu" else if (is.numeric(x)) "numerik" else "kategori"
       }, "")
-      DT::datatable(d, rownames = FALSE, escape = FALSE, selection = "none",
-                    colnames = paste0(names(d), "<small>", tipe, "</small>"),
-                    options = list(pageLength = 15, dom = "ftip", language = list(search = "Cari:", info = "_TOTAL_ baris", paginate = list(previous = "‹", `next` = "›"))))
+      DT::datatable(d, rownames = FALSE, escape = TRUE, selection = "none",
+                    colnames = paste0(names(d), " · ", tipe),
+                    options = list(
+                      pageLength = 15,
+                      dom = "ftip",
+                      scrollX = TRUE,
+                      autoWidth = TRUE,
+                      language = list(
+                        search = "Cari:",
+                        info = "_TOTAL_ baris",
+                        paginate = list(previous = "‹", `next` = "›")
+                      )
+                    ))
     })
     output$unduh <- downloadHandler(
       filename = function() "dataset_aktif.csv",
-      content = function(file) utils::write.csv(data_f(), file, row.names = FALSE))
+      content = function(file) {
+        d <- dplyr::rename(data_f(), jam_keberangkatan = jam)
+        utils::write.csv(d, file, row.names = FALSE)
+      })
   })
 }

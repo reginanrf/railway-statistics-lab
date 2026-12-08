@@ -23,6 +23,24 @@ jenis_sumber <- function(nama) {
   }
 }
 
+KATEGORI_ACARA <- c("Konser", "Olahraga", "Festival", "Pameran", "Kegiatan kampus", "Lainnya")
+
+teks_acara <- function(x) {
+  x <- trimws(as.character(x))
+  x[is.na(x)] <- ""
+  x
+}
+
+ada_acara <- function(df) nzchar(df$kategori_acara) | nzchar(df$nama_acara)
+
+tandai_acara <- function(df, tanggal, stasiun, kategori, nama) {
+  baris <- df$tanggal == tanggal & (stasiun == "" | df$stasiun == stasiun)
+  if (!any(baris)) return(NULL)
+  df$kategori_acara[baris] <- kategori
+  df$nama_acara[baris] <- nama
+  df
+}
+
 buat_isu <- function(tipe, pesan) list(tipe = tipe, pesan = pesan)
 
 # Format angka gaya Indonesia (1.234,56)
@@ -111,6 +129,12 @@ proses_dataset <- function(raw) {
   stasiun[is.na(stasiun)] <- ""
   jenis <- if ("jenis_hari" %in% names(d)) trimws(as.character(d$jenis_hari)) else rep("", nrow(d))
   jenis[is.na(jenis)] <- ""
+  nama_acara <- if ("nama_acara" %in% names(d)) teks_acara(d$nama_acara) else rep("", nrow(d))
+  kategori_acara <- if ("kategori_acara" %in% names(d)) teks_acara(d$kategori_acara) else rep("", nrow(d))
+  kategori_acara[nzchar(nama_acara) & !nzchar(kategori_acara)] <- "Lainnya"
+  indeks_kategori <- match(tolower(kategori_acara), tolower(KATEGORI_ACARA))
+  dikenal <- !is.na(indeks_kategori)
+  kategori_acara[dikenal] <- KATEGORI_ACARA[indeks_kategori[dikenal]]
   wday <- as.POSIXlt(tanggal)$wday
 
   out <- tibble::tibble(
@@ -118,7 +142,7 @@ proses_dataset <- function(raw) {
     hari = HARI_ID[wday + 1],
     jenis_hari = ifelse(jenis != "", paste0(toupper(substr(jenis, 1, 1)), tolower(substring(jenis, 2))),
                         ifelse(wday %in% c(0, 6), "Akhir pekan", "Hari kerja")),
-    stasiun = stasiun
+    stasiun = stasiun, kategori_acara = kategori_acara, nama_acara = nama_acara
   )[ok, ]
 
   dup <- duplicated(out[c("tanggal", "jam", "stasiun")])

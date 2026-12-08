@@ -115,6 +115,16 @@ mod_beranda_server <- function(id, state, ke_halaman) {
     observeEvent(input$sc_cmp, ke_halaman("analisis", "cmp"))
     observeEvent(input$sc_tentang, ke_halaman("tentang"))
 
+    # Navigasi kartu pintasan saat belum ada dataset
+    observeEvent(input$sc_data, ke_halaman("data"))
+    observeEvent(input$sc_desc, ke_halaman("analisis", "desc"))
+    observeEvent(input$sc_dist, ke_halaman("analisis", "dist"))
+    observeEvent(input$sc_cmp, ke_halaman("analisis", "cmp"))
+    observeEvent(input$sc_tentang, ke_halaman("tentang"))
+
+    observeEvent(input$contoh, {
+      muat_berkas_bawaan(state, "data/contoh_simulasi.csv")
+    })
     periode <- reactive({
       req(state$data)
       p <- input$periode
@@ -243,13 +253,19 @@ mod_beranda_server <- function(id, state, ke_halaman) {
                   div(tags$dt("Pengamatan"), tags$dd(fmt_id(nrow(d), 0)))))
     })
 
-    output$ada_dataset <- reactive(!is.null(state$data))
+    output$ada_dataset <- reactive(!is.null(impor()))
     output$ada_hasil <- reactive(!is.null(state$data) && nrow(data_f()) > 0)
     outputOptions(output, "ada_dataset", suspendWhenHidden = FALSE)
     outputOptions(output, "ada_hasil", suspendWhenHidden = FALSE)
 
+
     output$dataset <- renderUI({
       d <- impor()
+
+      # ==========================================================
+      # KONDISI 1: BELUM ADA DATASET
+      # Tampilan perkenalan dari branch main
+      # ==========================================================
       if (is.null(d)) {
 
         hero <- div(
@@ -329,21 +345,49 @@ mod_beranda_server <- function(id, state, ke_halaman) {
         )
       }
 
-      sumber <- switch(jenis_sumber(state$file),
-                       simulasi = span(class = "badge wr", "Simulasi"),
-                       alokasi = span(class = "badge wr", "Hasil alokasi"),
-                       span(class = "badge mu", "Sumber belum diverifikasi"))
-      div(class = "band home-dataset",
-          div(class = "home-dataset-name",
-              tags$small("Dataset aktif"),
-              h2(state$file),
-              div(class = "home-dataset-badges", sumber, badge_status(state$status)),
-              if (identical(jenis_sumber(state$file), "alokasi")) {
-                p("Rincian per tanggal, jam, dan stasiun berasal dari alokasi total bulanan.")
-              }),
-          div(class = "home-actions",
-              actionButton(ns("ke_data"), "Kelola data", class = "btn s"),
-              actionButton(ns("ke_analisis"), "Buka analisis", class = "btn")))
+      # ==========================================================
+      # KONDISI 2: DATASET SUDAH DIMUAT
+      # Tetap menggunakan dashboard interaktif branch aziza
+      # ==========================================================
+
+      sumber <- switch(
+        jenis_sumber(state$file),
+        simulasi = span(class = "badge wr", "Simulasi"),
+        alokasi = span(class = "badge wr", "Hasil alokasi"),
+        span(class = "badge mu", "Sumber belum diverifikasi")
+      )
+
+      div(
+        class = "band home-dataset",
+        div(
+          class = "home-dataset-name",
+          tags$small("Dataset aktif"),
+          h2(state$file),
+          div(
+            class = "home-dataset-badges",
+            sumber,
+            badge_status(state$status)
+          ),
+          if (identical(jenis_sumber(state$file), "alokasi")) {
+            p(
+              "Rincian per tanggal, jam, dan stasiun berasal dari alokasi total bulanan."
+            )
+          }
+        ),
+        div(
+          class = "home-actions",
+          actionButton(
+            ns("ke_data"),
+            "Kelola data",
+            class = "btn s"
+          ),
+          actionButton(
+            ns("ke_analisis"),
+            "Buka analisis",
+            class = "btn"
+          )
+        )
+      )
     })
 
     output$filter <- renderUI({

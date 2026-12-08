@@ -41,8 +41,16 @@ railway-statistics-lab/
 ```
 
 ## Kolom dataset
-Wajib: `tanggal`, `jam_keberangkatan`, `jumlah_penumpang`. Opsional: `hari`, `jenis_hari`, `stasiun`.
+Wajib: `tanggal`, `jam_keberangkatan`, `jumlah_penumpang`. Opsional: `jenis_hari`, `stasiun`, `kategori_acara`, `nama_acara`.
 Satu baris = jumlah penumpang pada satu tanggal, satu jam keberangkatan (dan satu stasiun jika ada).
+
+## Hari acara
+
+1. Di menu **Data**, unggah dataset atau pilih **Muat contoh (simulasi)**. Pada bagian **Tandai hari acara**, pilih tanggal, stasiun, dan kategori seperti Konser, Olahraga, atau Festival. Nama acara bersifat opsional. Penandaan berlaku untuk semua jam yang tercatat pada tanggal dan stasiun terpilih.
+2. Gunakan filter **Hari khusus / acara** di menu **Data** atau **Analisis**. Untuk membandingkan, buka **Analisis → Perbandingan Deskriptif → Hari acara vs tanpa penanda acara** dan pilih kategori jika diperlukan. Pembanding dicari dalam periode dan filter yang dipilih, dengan hari dalam pekan, jenis hari, jam, dan stasiun yang sama.
+3. Unduh CSV dari menu **Data** untuk menyimpan hasil penandaan. Pilih **Semua** pada filter untuk menyimpan seluruh dataset. CSV bisa diunggah kembali.
+
+Kolom acara dapat diisi langsung di CSV atau Excel pada baris yang relevan. Kolom kosong menunjukkan tidak ada penanda. Jika hanya nama yang diisi, kategorinya menjadi **Lainnya**. Jenis hari tetap mengikuti nilai awal. Dataset demo memiliki contoh konser dan pertandingan simulasi. Perbedaan volume dalam hasil analisis bersifat deskriptif.
 
 ## Berkontribusi
 Baca [docs/PANDUAN.md](docs/PANDUAN.md).
