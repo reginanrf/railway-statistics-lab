@@ -1,36 +1,10 @@
 # Beranda: dataset, cakupan pilihan, ringkasan penumpang, dan navigasi analisis.
 
-kartu_indikator_beranda <- function(label, nilai, keterangan, simbol) {
-  jalur <- switch(
-    simbol,
-    penumpang = "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M21 21v-2a4 4 0 0 0-3-3.87 M12 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0 M16 4.13a3 3 0 0 1 0 5.74",
-    rata_rata = "M4 19h16 M7 15v-3 M12 15V7 M17 15v-5",
-    kalender = "M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2 M7 3v4 M17 3v4 M3 10h18 M8 15l2 2 5-5",
-    pengamatan = "M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2 M3 9h18 M3 14h18 M9 9v11"
-  )
-  div(
-    class = "card home-kpi-card",
-    div(
-      class = "home-kpi-heading",
-      span(class = "home-kpi-label", label),
-      span(class = "home-kpi-icon",
-           tags$svg(viewBox = "0 0 24 24", fill = "none", stroke = "currentColor",
-                    `stroke-width` = 1.7, `stroke-linecap` = "round", `stroke-linejoin` = "round",
-                    `aria-hidden` = "true", focusable = "false", tags$path(d = jalur)))
-    ),
-    tags$b(class = "home-kpi-value", nilai),
-    span(class = "home-kpi-note", keterangan)
-  )
-}
-
 kartu_sorotan_beranda <- function(label, kelompok, rata_rata) {
-  div(class = "home-highlight",
-      div(class = "home-highlight-copy",
-          h4(label),
-          strong(paste(kelompok, collapse = ", "))),
-      div(class = "home-highlight-metric",
-          tags$b(fmt_id(rata_rata)),
-          span("penumpang per pengamatan")))
+  div(class = "card home-highlight",
+      h3(label),
+      strong(class = "home-highlight-result", paste(kelompok, collapse = ", ")),
+      p(class = "home-highlight-metric", tags$b(fmt_id(rata_rata)), " penumpang per pengamatan"))
 }
 
 mod_beranda_ui <- function(id) {
@@ -39,7 +13,6 @@ mod_beranda_ui <- function(id) {
     div(class = "rsl-home",
         uiOutput(ns("dataset")),
         conditionalPanel("output.ada_dataset", ns = ns,
-          conditionalPanel("output.ada_hasil", ns = ns, uiOutput(ns("indikator"))),
           tags$details(class = "home-filter-details",
               tags$summary(class = "home-filter-summary",
                            span(class = "home-scope mu", role = "status", textOutput(ns("cakupan"), inline = TRUE)),
@@ -49,6 +22,15 @@ mod_beranda_ui <- function(id) {
               div(class = "card home-filter-card", uiOutput(ns("filter")))),
           uiOutput(ns("kosong")),
           conditionalPanel("output.ada_hasil", ns = ns,
+            uiOutput(ns("sorotan")),
+            uiOutput(ns("indikator")),
+            div(class = "g home-two",
+                div(class = "card", h3("Pola menurut jam"),
+                    plotly::plotlyOutput(ns("g_jam"), height = "255px")),
+                div(class = "card", h3("Pola menurut jenis hari"),
+                    plotly::plotlyOutput(ns("g_jenis"), height = "255px"))),
+            div(class = "home-pattern-action",
+                actionButton(ns("ke_distribusi"), "Buka analisis distribusi", class = "btn btn-sm home-action")),
             div(class = "g home-trend-calendar",
               div(class = "card home-trend",
                 div(class = "home-section-head",
@@ -71,17 +53,7 @@ mod_beranda_ui <- function(id) {
                       span(class = "home-calendar-day level-1", `aria-hidden` = "true"),
                       span(class = "home-calendar-day level-4", `aria-hidden` = "true"), span("Volume rendah–tinggi")),
                   p(class = "mu home-caption", "Warna dibandingkan dalam bulan terpilih."))),
-            div(class = "g home-two",
-                div(class = "card", h3("Pola menurut jam"),
-                    plotly::plotlyOutput(ns("g_jam"), height = "255px")),
-                div(class = "card", h3("Pola menurut jenis hari"),
-                    plotly::plotlyOutput(ns("g_jenis"), height = "255px"))),
-            div(class = "g home-two",
-                div(class = "card", h3("Ringkasan stasiun"), uiOutput(ns("stasiun_ringkas"))),
-                div(class = "card home-highlight-card", h3("Sorotan"),
-                    p(class = "mu home-highlight-intro", "Rata-rata tertinggi pada cakupan data yang dipilih."),
-                    uiOutput(ns("sorotan")),
-                    actionButton(ns("ke_distribusi"), "Buka analisis distribusi", class = "btn btn-sm home-action home-highlight-link")))),
+            div(class = "card", h3("Ringkasan stasiun"), uiOutput(ns("stasiun_ringkas")))),
           uiOutput(ns("kualitas")))),
     top = TRUE
   )
@@ -298,15 +270,11 @@ mod_beranda_server <- function(id, state, ke_halaman) {
     output$indikator <- renderUI({
       d <- data_f()
       req(nrow(d) > 0)
-      div(class = "g home-kpi",
-          kartu_indikator_beranda("Total penumpang", fmt_id(sum(d$jumlah_penumpang)),
-                                 "Pada cakupan terpilih", "penumpang"),
-          kartu_indikator_beranda("Rata-rata penumpang", fmt_id(mean(d$jumlah_penumpang)),
-                                 "Per pengamatan", "rata_rata"),
-          kartu_indikator_beranda("Hari tercakup", fmt_id(dplyr::n_distinct(d$tanggal), 0),
-                                 "Tanggal dengan pengamatan", "kalender"),
-          kartu_indikator_beranda("Jumlah pengamatan", fmt_id(nrow(d), 0),
-                                 "Baris valid dalam cakupan", "pengamatan"))
+      tags$dl(class = "card home-kpi", `aria-label` = "Ringkasan cakupan",
+              div(tags$dt("Total penumpang"), tags$dd(fmt_id(sum(d$jumlah_penumpang)))),
+              div(tags$dt("Rata-rata per pengamatan"), tags$dd(fmt_id(mean(d$jumlah_penumpang)))),
+              div(tags$dt("Hari tercakup"), tags$dd(fmt_id(dplyr::n_distinct(d$tanggal), 0))),
+              div(tags$dt("Jumlah pengamatan"), tags$dd(fmt_id(nrow(d), 0))))
     })
 
     output$tren <- plotly::renderPlotly({
@@ -398,9 +366,9 @@ mod_beranda_server <- function(id, state, ke_halaman) {
       req(nrow(jam) > 0, nrow(jenis) > 0)
       jam <- jam[jam$nilai == max(jam$nilai), ]
       jenis <- jenis[jenis$nilai == max(jenis$nilai), ]
-      div(class = "home-highlights",
-          kartu_sorotan_beranda("Jam keberangkatan", sprintf("%02d:00", jam$jam), jam$nilai[1]),
-          kartu_sorotan_beranda("Jenis hari", jenis$jenis_hari, jenis$nilai[1]))
+      div(class = "g home-highlights",
+          kartu_sorotan_beranda("Jam dengan rata-rata tertinggi", sprintf("%02d:00", jam$jam), jam$nilai[1]),
+          kartu_sorotan_beranda("Jenis hari dengan rata-rata tertinggi", jenis$jenis_hari, jenis$nilai[1]))
     })
 
     output$kualitas <- renderUI({
