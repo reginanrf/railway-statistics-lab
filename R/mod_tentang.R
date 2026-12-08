@@ -12,7 +12,7 @@ mod_tentang_ui <- function(id) {
             "· Regina Nur Fadhilah (2406043)", tags$br(),
             "· Siti Amalia Putri (2406274)"),
           p(strong("Dosen Pembimbing"), tags$br(),
-            "· Muh. Asriadi AM, S.Pd., M.Pd."),
+            "· Dr. Muh. Asriadi AM, S.Pd., M.Pd."),
           p(strong("Sumber dataset: "),
             "Data jumlah penumpang bulanan tahun 2025 dari Badan Pusat Statistik (BPS) dan data jadwal keberangkatan Commuter Line dari repositori GitHub dedewanta. Kedua sumber diolah dan digabungkan untuk membentuk dataset analisis. Data contoh lainnya bersifat simulasi."),
           p(strong("Materi statistik: "), "ukuran pemusatan, penyebaran, posisi, distribusi frekuensi, tabulasi silang, perbandingan deskriptif.")),
