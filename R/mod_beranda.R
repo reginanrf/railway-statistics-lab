@@ -39,11 +39,13 @@ pintasan_beranda <- list(
   )
 )
 
-kartu_sorotan_beranda <- function(label, kelompok, rata_rata) {
+kartu_sorotan_beranda <- function(label, kelompok, rata_rata, simbol) {
   div(class = "card home-highlight",
-      h3(label),
-      strong(class = "home-highlight-result", paste(kelompok, collapse = ", ")),
-      p(class = "home-highlight-metric", tags$b(fmt_id(rata_rata)), " penumpang per pengamatan"))
+      span(class = "home-highlight-icon", `aria-hidden` = "true", shiny::icon(simbol)),
+      div(class = "home-highlight-content",
+          h3(label),
+          strong(class = "home-highlight-result", paste(kelompok, collapse = ", ")),
+          p(class = "home-highlight-metric", tags$b(fmt_id(rata_rata)), " penumpang per pengamatan")))
 }
 
 mod_beranda_ui <- function(id) {
@@ -478,8 +480,8 @@ mod_beranda_server <- function(id, state, ke_halaman) {
       jam <- jam[jam$nilai == max(jam$nilai), ]
       jenis <- jenis[jenis$nilai == max(jenis$nilai), ]
       div(class = "g home-highlights",
-          kartu_sorotan_beranda("Jam dengan rata-rata tertinggi", sprintf("%02d:00", jam$jam), jam$nilai[1]),
-          kartu_sorotan_beranda("Jenis hari dengan rata-rata tertinggi", jenis$jenis_hari, jenis$nilai[1]))
+          kartu_sorotan_beranda("Jam dengan rata-rata tertinggi", sprintf("%02d:00", jam$jam), jam$nilai[1], "clock"),
+          kartu_sorotan_beranda("Jenis hari dengan rata-rata tertinggi", jenis$jenis_hari, jenis$nilai[1], "calendar-days"))
     })
 
     output$kualitas <- renderUI({
