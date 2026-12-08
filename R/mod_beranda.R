@@ -1,5 +1,44 @@
 # Beranda: dataset, cakupan pilihan, ringkasan penumpang, dan navigasi analisis.
 
+# Pintasan fitur saat belum ada dataset
+pintasan_beranda <- list(
+  list(
+    id = "sc_data",
+    t = "Data",
+    d = "Unggah CSV/Excel, validasi, tinjauan, dan filter dataset.",
+    ic = "Data",
+    g = c("#F28A2E", "#F2A93B")
+  ),
+  list(
+    id = "sc_desc",
+    t = "Statistik Deskriptif",
+    d = "Mean, median, modus, varians, kuartil, persentil, dan histogram.",
+    ic = "Stat",
+    g = c("#3B7BFF", "#5B4BE8")
+  ),
+  list(
+    id = "sc_dist",
+    t = "Distribusi",
+    d = "Menurut jam, jenis hari, dan tabulasi silang.",
+    ic = "Dist",
+    g = c("#8A3FD8", "#D9468A")
+  ),
+  list(
+    id = "sc_cmp",
+    t = "Perbandingan",
+    d = "Hari kerja vs akhir pekan dan perbandingan antarperiode.",
+    ic = "Cmp",
+    g = c("#17A86B", "#3B9BE8")
+  ),
+  list(
+    id = "sc_tentang",
+    t = "Tentang",
+    d = "Metode, rumus, batasan, dan sumber data.",
+    ic = "Tentang",
+    g = c("#6A6B8A", "#8A3FD8")
+  )
+)
+
 kartu_sorotan_beranda <- function(label, kelompok, rata_rata) {
   div(class = "card home-highlight",
       h3(label),
@@ -67,7 +106,12 @@ mod_beranda_server <- function(id, state, ke_halaman) {
     observeEvent(input$ke_analisis, ke_halaman("analisis"))
     observeEvent(input$ke_distribusi, ke_halaman("analisis", "dist"))
     observeEvent(input$ke_kualitas, ke_halaman("data"))
-    observeEvent(input$contoh, muat_berkas_bawaan(state, "data/contoh_simulasi.csv"))
+    # Navigasi kartu pintasan saat belum ada dataset
+    observeEvent(input$sc_data, ke_halaman("data"))
+    observeEvent(input$sc_desc, ke_halaman("analisis", "desc"))
+    observeEvent(input$sc_dist, ke_halaman("analisis", "dist"))
+    observeEvent(input$sc_cmp, ke_halaman("analisis", "cmp"))
+    observeEvent(input$sc_tentang, ke_halaman("tentang"))
 
     periode <- reactive({
       req(state$data)
@@ -205,15 +249,82 @@ mod_beranda_server <- function(id, state, ke_halaman) {
     output$dataset <- renderUI({
       d <- impor()
       if (is.null(d)) {
-        return(tagList(
-          div(class = "hero", h2("Railway Statistics Lab"),
-              p("Jelajahi pola penumpang kereta berdasarkan periode, jam keberangkatan, jenis hari, dan stasiun."),
-              div(class = "home-actions",
-                  actionButton(ns("ke_data"), "Unggah dataset", class = "btn"),
-                  actionButton(ns("contoh"), "Muat contoh simulasi", class = "btn s")),
-              div(class = "rail")),
-          if (identical(state$status, "bad")) kotak_isu(state$issues)
-        ))
+
+        hero <- div(
+          class = "hero",
+          h2("Railway Statistics Lab"),
+          p(
+            "Aplikasi analisis statistik deskriptif pola jumlah penumpang kereta api berdasarkan jam keberangkatan dan jenis hari."
+          ),
+          actionButton(
+            ns("ke_data"),
+            "Buka Data",
+            class = "btn"
+          ),
+          actionButton(
+            ns("ke_analisis"),
+            "Mulai Analisis",
+            class = "btn s"
+          ),
+          div(class = "rail")
+        )
+
+        info <- div(
+          class = "card infobar",
+          div(
+            strong("Dataset Aktif:"),
+            " ",
+            span(
+              class = "mu",
+              state$file %||% "Belum ada dataset"
+            )
+          ),
+          badge_status(state$status)
+        )
+
+        # Jika dataset gagal dimuat, tampilkan informasi kesalahan
+        if (identical(state$status, "bad")) {
+          return(
+            tagList(
+              hero,
+              info,
+              kotak_isu(state$issues),
+              div(
+                class = "card empty",
+                h3("Dataset belum dapat dipakai"),
+                "Periksa kolom wajib (tanggal, jam_keberangkatan, jumlah_penumpang) lalu unggah ulang file di menu Data."
+              )
+            )
+          )
+        }
+
+        # Membuat lima kartu pintasan
+        kartu <- lapply(pintasan_beranda, function(p) {
+          tags$button(
+            id = ns(p$id),
+            type = "button",
+            class = "sct action-button",
+            span(
+              class = "sic",
+              style = sprintf(
+                "background:linear-gradient(135deg,%s,%s)",
+                p$g[1],
+                p$g[2]
+              ),
+              ikon(p$ic)
+            ),
+            tags$b(p$t),
+            tags$p(p$d)
+          )
+        })
+
+        return(
+          tagList(
+            hero,
+            info,
+            div(class = "g sc3", kartu)
+          )
+        )
       }
 
       sumber <- switch(jenis_sumber(state$file),

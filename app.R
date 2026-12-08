@@ -76,7 +76,7 @@ ui <- page_fluid(
 
     # CSS dan JavaScript aplikasi
     tags$style(HTML(css_rsl)),
-    tags$link(rel = "stylesheet", href = "beranda.css"),
+    includeCSS("www/beranda.css"),
     tags$script(HTML(js_rsl))
   ),
 
