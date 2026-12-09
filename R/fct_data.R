@@ -33,8 +33,8 @@ teks_acara <- function(x) {
 
 ada_acara <- function(df) nzchar(df$kategori_acara) | nzchar(df$nama_acara)
 
-tandai_acara <- function(df, tanggal, stasiun, kategori, nama) {
-  baris <- df$tanggal == tanggal & (stasiun == "" | df$stasiun == stasiun)
+tandai_acara <- function(df, tanggal, stasiun, kategori, nama, jam = 0:23) {
+  baris <- df$tanggal == tanggal & (stasiun == "" | df$stasiun == stasiun) & df$jam %in% jam
   if (!any(baris)) return(NULL)
   df$kategori_acara[baris] <- kategori
   df$nama_acara[baris] <- nama
