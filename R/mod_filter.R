@@ -24,14 +24,14 @@ mod_filter_ui <- function(id, extra_ui = NULL, kondisi_acara = "true",
       div(class = "filter-cell filter-jenis",
           selectInput(
             ns("jenis"), "Jenis hari",
-            choices = c("Semua" = ""),
+            choices = c("Semua" = "semua"),
             width = "100%"
           )
       ),
       div(class = "filter-cell filter-jam",
           selectInput(
             ns("jam"), "Jam keberangkatan",
-            choices = c("Semua" = ""),
+            choices = c("Semua" = "semua"),
             width = "100%"
           )
       )
@@ -47,7 +47,7 @@ mod_filter_ui <- function(id, extra_ui = NULL, kondisi_acara = "true",
             kondisi_acara,
             selectInput(
               ns("acara"), "Hari khusus / acara",
-              choices = c("Semua" = ""),
+              choices = c("Semua" = "semua"),
               width = "100%"
             )
           )
@@ -74,20 +74,20 @@ mod_filter_server <- function(id, data, dataset_diimpor = data, pakai_filter_aca
       d <- dataset_diimpor(); req(d)
       jam <- sort(unique(d$jam))
       updateDateRangeInput(session, "periode", start = min(d$tanggal), end = max(d$tanggal), min = min(d$tanggal), max = max(d$tanggal))
-      updateSelectInput(session, "jenis", choices = c("Semua" = "", sort(unique(d$jenis_hari))), selected = "")
-      updateSelectInput(session, "jam", choices = c("Semua" = "", stats::setNames(jam, sprintf("%02d:00", jam))), selected = "")
-      updateSelectInput(session, "stasiun", selected = "")
-      updateSelectInput(session, "acara", selected = "")
+      updateSelectInput(session, "jenis", choices = c("Semua" = "semua", sort(unique(d$jenis_hari))), selected = "semua")
+      updateSelectInput(session, "jam", choices = c("Semua" = "semua", stats::setNames(jam, sprintf("%02d:00", jam))), selected = "semua")
+      updateSelectInput(session, "stasiun", selected = "semua")
+      updateSelectInput(session, "acara", selected = "semua")
     }
     observeEvent(dataset_diimpor(), isi_ulang(), ignoreNULL = TRUE, priority = -1)
     observeEvent(data(), {
       d <- data()
       kategori <- sort(unique(d$kategori_acara[nzchar(d$kategori_acara)]))
-      pilihan <- c("Semua" = "", "Hari acara" = "acara", "Tanpa penanda acara" = "tanpa",
+      pilihan <- c("Semua" = "semua", "Hari acara" = "acara", "Tanpa penanda acara" = "tanpa",
                    stats::setNames(paste0("kategori:", kategori, recycle0 = TRUE), kategori))
-      terpilih <- atau(input$acara, "")
+      terpilih <- atau(input$acara, "semua")
       updateSelectInput(session, "acara", choices = pilihan,
-                        selected = if (terpilih %in% pilihan) terpilih else "")
+                        selected = if (terpilih %in% pilihan) terpilih else "semua")
     })
     observeEvent(input$reset, isi_ulang())
 
@@ -95,18 +95,18 @@ mod_filter_server <- function(id, data, dataset_diimpor = data, pakai_filter_aca
       d <- dataset_diimpor(); req(d)
       st <- sort(unique(d$stasiun[d$stasiun != ""]))
       if (length(st) == 0) return(NULL)
-      selectInput(session$ns("stasiun"), "Stasiun", choices = c("Semua" = "", st))
+      selectInput(session$ns("stasiun"), "Stasiun", choices = c("Semua" = "semua", st))
     })
 
     reactive({
       d <- data(); req(d)
       p <- input$periode
       if (!is.null(p) && !anyNA(p)) d <- d[d$tanggal >= p[1] & d$tanggal <= p[2], ]
-      if (nzchar(atau(input$jenis, ""))) d <- d[d$jenis_hari == input$jenis, ]
-      if (nzchar(atau(input$jam, ""))) d <- d[d$jam == as.integer(input$jam), ]
-      if (nzchar(atau(input$stasiun, ""))) d <- d[d$stasiun == input$stasiun, ]
-      acara <- atau(input$acara, "")
-      if (isTRUE(pakai_filter_acara()) && nzchar(acara)) {
+      if (atau(input$jenis, "semua") != "semua") d <- d[d$jenis_hari == input$jenis, ]
+      if (atau(input$jam, "semua") != "semua") d <- d[d$jam == as.integer(input$jam), ]
+      if (atau(input$stasiun, "semua") != "semua") d <- d[d$stasiun == input$stasiun, ]
+      acara <- atau(input$acara, "semua")
+      if (isTRUE(pakai_filter_acara()) && acara != "semua") {
         baris <- switch(acara, acara = ada_acara(d), tanpa = !ada_acara(d),
                         d$kategori_acara == sub("^kategori:", "", acara))
         d <- d[baris, ]
