@@ -33,7 +33,7 @@ mod_data_ui <- function(id) {
                                          )
                                      ),
                                      div(class = "card", h3("Data preview"), DT::DTOutput(ns("preview")))))))
-    )
+  )
 }
 
 mod_data_server <- function(id, state) {
@@ -64,16 +64,19 @@ mod_data_server <- function(id, state) {
       d <- dataset_diimpor()
       req(d)
       stasiun <- sort(unique(d$stasiun[nzchar(d$stasiun)]))
+      pilihan_jam <- setNames(0:23, sprintf("%02d:00", 0:23))
       div(class = "card form-acara",
           h3("Tandai waktu acara"),
           dateInput(ns("tanggal_acara"), "Tanggal acara", value = min(d$tanggal),
                     min = min(d$tanggal), max = max(d$tanggal), language = "id", format = "dd/mm/yyyy"),
           selectInput(ns("stasiun_acara"), "Stasiun terdampak", c("Semua stasiun" = "", stasiun), selectize = FALSE),
-          sliderInput(ns("jam_acara"), "Rentang jam keberangkatan", min = 0, max = 23,
-                      value = c(0, 23), step = 1, post = ":00"),
+          div(class = "rentang-jam",
+              selectInput(ns("jam_mulai"), "Mulai dari jam", pilihan_jam, selected = 0, selectize = FALSE),
+              span(class = "rentang-jam__sampai", "sampai"),
+              selectInput(ns("jam_akhir"), "Jam selesai", pilihan_jam, selected = 23, selectize = FALSE)),
           selectInput(ns("kategori_acara"), "Kategori acara", c("Pilih kategori" = "", KATEGORI_ACARA), selectize = FALSE),
           textInput(ns("nama_acara"), "Nama acara (opsional)"),
-          p(class = "mu", "Kedua jam batas ikut ditandai. Untuk acara melewati tengah malam, tandai masing-masing tanggal. Simpan mengganti penanda sebelumnya. Unduh data terfilter untuk menyimpan penandaan."),
+          p(class = "mu", "Jam mulai dan jam selesai sama-sama ikut ditandai. Untuk acara melewati tengah malam, tandai tiap tanggal secara terpisah. Simpan mengganti penanda sebelumnya. Unduh data terfilter untuk menyimpan penandaan."),
           div(class = "data-action-buttons",
               actionButton(ns("simpan_acara"), "Simpan penanda", class = "btn"),
               actionButton(ns("hapus_acara"), "Hapus penanda", class = "btn s")))
@@ -83,8 +86,14 @@ mod_data_server <- function(id, state) {
       d <- state$data
       req(d, input$tanggal_acara)
       stasiun <- atau(input$stasiun_acara, "")
-      rentang <- req(input$jam_acara)
-      hasil <- tandai_acara(d, input$tanggal_acara, stasiun, kategori, nama, seq.int(rentang[1], rentang[2]))
+      req(input$jam_mulai, input$jam_akhir)
+      mulai <- as.integer(input$jam_mulai)
+      akhir <- as.integer(input$jam_akhir)
+      if (akhir < mulai) {
+        showNotification("Jam selesai harus sama dengan atau setelah jam mulai.", type = "warning")
+        return(invisible(NULL))
+      }
+      hasil <- tandai_acara(d, input$tanggal_acara, stasiun, kategori, nama, seq.int(mulai, akhir))
       if (is.null(hasil)) {
         showNotification("Tidak ada pengamatan untuk tanggal, jam, dan stasiun tersebut.", type = "warning")
         return(invisible(NULL))
@@ -94,7 +103,8 @@ mod_data_server <- function(id, state) {
         # Kirim null agar datepicker membersihkan nilai sekaligus tampilan tanggal.
         session$sendInputMessage("tanggal_acara", list(value = NULL))
         updateSelectInput(session, "stasiun_acara", selected = "")
-        updateSliderInput(session, "jam_acara", value = c(0, 23))
+        updateSelectInput(session, "jam_mulai", selected = 0)
+        updateSelectInput(session, "jam_akhir", selected = 23)
         updateSelectInput(session, "kategori_acara", selected = "")
         updateTextInput(session, "nama_acara", value = "")
       }

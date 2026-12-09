@@ -340,6 +340,33 @@ table.dataTable.no-footer{border-bottom:0}table.dataTable thead th,table.dataTab
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+.form-acara .rentang-jam {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.form-acara .rentang-jam .shiny-input-container {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+  margin-bottom: 0;
+}
+.form-acara .rentang-jam__sampai {
+  display: flex;
+  align-items: center;
+  height: 42px;
+  color: var(--mu);
+  font-size: 13px;
+}
+.form-acara select.form-select,
+.form-acara select.form-control {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236A6B8A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 12px center !important;
+  background-size: 16px 16px !important;
+}
 )---"
 
 js_rsl <- r"---(// Navigasi sidebar: kirim pilihan ke server, tandai menu aktif, gulir ke atas.
