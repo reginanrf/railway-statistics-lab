@@ -184,6 +184,11 @@ server <- function(input, output, session) {
     nav_select("menu", input$nav_pilih, session = session)
   )
 
+  observeEvent(session$clientData$url_search, {
+    tujuan <- parseQueryString(session$clientData$url_search)$halaman
+    if (identical(tujuan, "analisis")) ke_halaman("analisis")
+  }, once = TRUE)
+
   # Server setiap modul
   mod_beranda_server("beranda", state, ke_halaman)
   mod_data_server("data", state)
