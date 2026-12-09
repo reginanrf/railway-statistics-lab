@@ -146,10 +146,21 @@ input.form-control:focus,select:focus,.selectize-input.focus{border-color:var(--
 .input-group > .form-control{flex:1 1 auto;min-width:0;width:1%;}
 .shiny-input-container .progress{height:16px;border-radius:6px;background:var(--tile);margin-top:8px;margin-bottom:2px;}.progress-bar{background:var(--pri)}
 .shiny-input-container:has(#data-berkas_progress){margin-bottom:4px;}
-.cfg .filter-bar {display: grid;grid-template-columns: minmax(0, 1fr);gap: 12px;}
-.cfg .filter-bar > .btn {grid-column: span 1;width: 100%;}
-.cfg .fb {display: flex;flex-direction: column;align-items: stretch;gap: 12px;}
-.cfg .fb > div {width: 100%;min-width: 0;}
+.cfg {--analysis-filter-gap: 12px;}
+.cfg .filter-bar,
+.cfg .fb,
+.cfg .fb [data-display-if] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: var(--analysis-filter-gap);
+}
+.cfg .filter-bar {margin-bottom: var(--analysis-filter-gap);}
+.cfg .filter-layout-stacked .filter-row,
+.cfg .filter-layout-stacked .filter-stasiun,
+.cfg .filter-layout-stacked .filter-stasiun > .shiny-html-output,
+.cfg .filter-layout-stacked .filter-acara {display: contents;}
+.cfg .filter-layout-stacked .filter-unduh:empty {display: none;}
+.cfg .filter-bar .btn {width: 100%;}
 .cfg label,
 .cfg select,
 .cfg input,
