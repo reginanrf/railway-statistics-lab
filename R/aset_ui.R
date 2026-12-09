@@ -119,7 +119,7 @@ h3{margin:0 0 10px;font-size:16px;font-weight:700}
 .filter-bar .btn.s:hover {filter: brightness(1.08);}
 .filter-bar .form-group,
 .filter-bar .shiny-input-container {
-  margin-bottom: 0;
+  margin-bottom: 12px;
   width: 100%;
   min-width: 0;
 }
@@ -146,10 +146,32 @@ input.form-control:focus,select:focus,.selectize-input.focus{border-color:var(--
 .input-group > .form-control{flex:1 1 auto;min-width:0;width:1%;}
 .shiny-input-container .progress{height:16px;border-radius:6px;background:var(--tile);margin-top:8px;margin-bottom:2px;}.progress-bar{background:var(--pri)}
 .shiny-input-container:has(#data-berkas_progress){margin-bottom:4px;}
-.cfg .filter-bar {display: grid;grid-template-columns: minmax(0, 1fr);gap: 12px;}
-.cfg .filter-bar > .btn {grid-column: span 1;width: 100%;}
-.cfg .fb {display: flex;flex-direction: column;align-items: stretch;gap: 12px;}
-.cfg .fb > div {width: 100%;min-width: 0;}
+.cfg .filter-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.cfg .filter-layout-stacked .filter-periode {
+  margin-bottom: 8px;
+}
+
+.cfg .filter-bar > .btn {
+  grid-column: span 1;
+  width: 100%;
+}
+
+.cfg .fb {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.cfg .fb > div {
+  width: 100%;
+  min-width: 0;
+}
 .cfg label,
 .cfg select,
 .cfg input,
