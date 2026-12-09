@@ -30,7 +30,8 @@ mod_analisis_ui <- function(id) {
                                                                                          "Jam sibuk (06–09 & 16–19) vs lainnya" = "jam_sibuk",
                                                                                          "Hari acara vs tanpa penanda acara" = "acara")),
                                                conditionalPanel(kondisi_banding_acara,
-                                                                selectInput(ns("kategori_banding"), "Kategori yang dibandingkan", c("Semua kategori" = ""))),
+                                                                selectInput(ns("kategori_banding"), "Kategori yang dibandingkan", c("Semua kategori" = "")),
+                                                                selectInput(ns("kejadian"), "Acara dan tanggal", c("Semua kejadian" = ""))),
                                                selectInput(ns("ukuran"), "Ukuran grafik", c("Rata-rata", "Total", "Median", "Minimum", "Maksimum", "Std. deviasi"))),
                               actionButton(ns("jalankan"), "Jalankan Analisis", class = "btn")),
                           uiOutput(ns("n_sesuai"))),
@@ -52,10 +53,20 @@ mod_analisis_server <- function(id, state) {
       updateSelectInput(session, "kategori_banding", choices = c("Semua kategori" = "", kategori), selected = terpilih)
     })
 
+    observe({
+      d <- req(state$data)
+      kategori <- atau(input$kategori_banding, "")
+      d <- d[ada_acara(d) & (kategori == "" | d$kategori_acara == kategori), ]
+      pilihan <- sort(unique(id_kejadian(unique(d[c("tanggal", "kategori_acara", "nama_acara")]))))
+      lama <- atau(isolate(input$kejadian), "")
+      updateSelectInput(session, "kejadian", choices = c("Semua kejadian" = "", pilihan),
+                        selected = if (lama %in% pilihan) lama else "")
+    })
+
     pengaturan <- reactive(switch(input$jenis,
       desc = "desc",
       dist = c("dist", input$dist, input$agregasi),
-      cmp = c("cmp", input$kelompok, input$ukuran, if (banding_acara()) input$kategori_banding)
+      cmp = c("cmp", input$kelompok, input$ukuran, if (banding_acara()) c(input$kategori_banding, input$kejadian))
     ))
 
     output$lencana <- renderUI({
@@ -80,7 +91,7 @@ mod_analisis_server <- function(id, state) {
         out <- switch(input$jenis,
                       desc = hitung_analisis_desc(df),
                       dist = hitung_analisis_dist(df, input$dist, input$agregasi),
-                      cmp  = hitung_analisis_cmp(df, input$kelompok, input$ukuran, atau(input$kategori_banding, "")))
+                      cmp  = hitung_analisis_cmp(df, input$kelompok, input$ukuran, atau(input$kategori_banding, ""), atau(input$kejadian, "")))
         if (is.null(out$n_obs)) out$n_obs <- nrow(df)
         if (is.null(out$n_hari)) out$n_hari <- dplyr::n_distinct(df$tanggal)
         out$jenis <- input$jenis
@@ -110,6 +121,9 @@ mod_analisis_server <- function(id, state) {
             tags$ul(class = "ip", lapply(h$interpretasi, tags$li)),
             div(class = "mu", sprintf("Deskripsi hasil pada data yang dianalisis, bukan klaim sebab-akibat. Data: %s pengamatan, %s hari.",
                                       fmt_id(h$n_obs, 0), h$n_hari))),
+        if (!is.null(h$rincian)) div(class = "card", h3("Volume per stasiun dan jam"),
+            p(class = "mu", "Volume adalah total penumpang pada satu jam di stasiun tersebut, dirata-ratakan per tanggal. Urutan awal menunjukkan kenaikan terbesar. Jumlah keberangkatan yang tercatat dapat memengaruhi volume."),
+            DT::DTOutput(ns("rincian_acara"))),
         if (h$jenis == "desc") div(class = "g g4",
                                    kartu_stat("N", nilai("N")), kartu_stat("Mean", nilai("Mean")),
                                    kartu_stat("Median", nilai("Median")), kartu_stat("Std. deviasi", nilai("Standar deviasi"))),
@@ -120,6 +134,10 @@ mod_analisis_server <- function(id, state) {
             plotly::plotlyOutput(ns("plot1")),
             if (!is.null(h$plot2)) plotly::plotlyOutput(ns("plot2")),
             if (!is.null(h$catatan)) div(class = "msg wr", h$catatan)))
+    })
+    output$rincian_acara <- DT::renderDT({
+      DT::datatable(req(hasil()$rincian), rownames = FALSE,
+                    options = list(pageLength = 8, scrollX = TRUE, order = list()))
     })
     output$tabel <- DT::renderDT({
       tb <- hasil()$tabel
@@ -168,8 +186,8 @@ hitung_analisis_dist <- function(df, jenis, ukuran) {
        plot1 = grafik_bar(tab, "jenis_hari", paste("Distribusi menurut jenis hari:", satuan), "Jenis hari", satuan, ukuran == "persen"), plot2 = NULL)
 }
 
-hitung_analisis_cmp <- function(df, kelompok, ukuran, kategori_acara = "") {
-  df2 <- siapkan_kelompok(df, kelompok, kategori_acara)
+hitung_analisis_cmp <- function(df, kelompok, ukuran, kategori_acara = "", kejadian = "") {
+  df2 <- siapkan_kelompok(df, kelompok, kategori_acara, kejadian)
   cmp <- bandingkan(df2)
   acara <- kelompok == "acara"
   pesan_kosong <- if (acara) {
@@ -189,6 +207,7 @@ hitung_analisis_cmp <- function(df, kelompok, ukuran, kategori_acara = "") {
     "Perbandingan ini bersifat deskriptif, bukan uji signifikansi statistik."
   }
   list(tabel = dplyr::mutate(cmp$tabel, dplyr::across(where(is.numeric), ~ round(.x, 2))),
+       rincian = if (acara) rincian_volume_acara(df2),
        n_obs = if (acara) nrow(df2),
        n_hari = if (acara) dplyr::n_distinct(df2$tanggal),
        catatan = catatan,

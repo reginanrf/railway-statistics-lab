@@ -39,10 +39,18 @@ agregasi <- function(df, kunci, ukuran = c("mean", "total", "persen")) {
 }
 
 # Cocokkan hari dalam pekan, jenis hari, jam, dan stasiun yang tercatat di kedua kelompok.
-siapkan_kelompok_acara <- function(df, kategori = "") {
+id_kejadian <- function(df) {
+  if (!nrow(df)) return(character())
+  label <- paste(df$tanggal, df$kategori_acara, sep = " · ")
+  ifelse(nzchar(df$nama_acara), paste(label, df$nama_acara, sep = " · "), label)
+}
+
+siapkan_kelompok_acara <- function(df, kategori = "", kejadian = "") {
   beracara <- ada_acara(df)
   acara <- df[beracara & (kategori == "" | df$kategori_acara == kategori), ]
-  pembanding <- df[!beracara, ]
+  if (nzchar(kejadian)) acara <- acara[id_kejadian(acara) == kejadian, ]
+  # Baris tanpa label pada slot yang sudah ditandai bukan kontrol independen.
+  pembanding <- dplyr::anti_join(df[!beracara, ], df[beracara, ], by = c("tanggal", "jam", "stasiun"))
   kunci <- c("hari", "jenis_hari", "jam", "stasiun")
   acara <- dplyr::semi_join(acara, pembanding, by = kunci)
   pembanding <- dplyr::semi_join(pembanding, acara, by = kunci)
@@ -52,8 +60,8 @@ siapkan_kelompok_acara <- function(df, kategori = "") {
 }
 
 # Perbandingan deskriptif dua kelompok.
-siapkan_kelompok <- function(df, kelompok, kategori = "") {
-  if (kelompok == "acara") return(siapkan_kelompok_acara(df, kategori))
+siapkan_kelompok <- function(df, kelompok, kategori = "", kejadian = "") {
+  if (kelompok == "acara") return(siapkan_kelompok_acara(df, kategori, kejadian))
   if (kelompok == "kerja_akhir_pekan") {
     df <- df[df$jenis_hari %in% c("Hari kerja", "Akhir pekan"), ]; df$kelompok <- df$jenis_hari
   } else if (kelompok == "kerja_libur") {
@@ -102,4 +110,27 @@ interpretasi_perbandingan <- function(cmp, ukuran = "Rata-rata") {
   hi <- if (a > b) g[1] else g[2]; lo <- if (a > b) g[2] else g[1]
   sprintf("%s kelompok %s (%s) lebih tinggi dibanding %s (%s), selisih %s.",
           ukuran, tolower(hi), fmt_id(max(a, b)), tolower(lo), fmt_id(min(a, b)), fmt_id(abs(a - b)))
+}
+
+# Satu nilai per tanggal dan slot sebelum merata-ratakan lintas tanggal.
+rincian_volume_acara <- function(df) {
+  harian <- df |>
+    dplyr::group_by(stasiun, jam, hari, jenis_hari, kelompok, tanggal) |>
+    dplyr::summarise(volume = sum(jumlah_penumpang), .groups = "drop")
+  per_slot <- harian |>
+    dplyr::group_by(stasiun, jam, hari, jenis_hari, kelompok) |>
+    dplyr::summarise(volume = mean(volume), tanggal_tercakup = dplyr::n(), .groups = "drop")
+  kunci <- c("stasiun", "jam", "hari", "jenis_hari")
+  pasangan <- dplyr::inner_join(
+    subset(per_slot, kelompok == "Hari acara"), subset(per_slot, kelompok == "Tanpa penanda acara"),
+    by = kunci, suffix = c("_acara", "_biasa"))
+  pasangan |>
+    dplyr::mutate(selisih = volume_acara - volume_biasa) |>
+    dplyr::arrange(dplyr::desc(selisih), stasiun, jam) |>
+    dplyr::transmute(Stasiun = ifelse(nzchar(stasiun), stasiun, "Tidak tercatat"),
+                     Jam = sprintf("%02d:00", jam), Hari = hari, `Jenis hari` = jenis_hari,
+                     `Hari acara` = tanggal_tercakup_acara, `Hari pembanding` = tanggal_tercakup_biasa,
+                     `Volume acara` = round(volume_acara, 2), `Volume pembanding` = round(volume_biasa, 2),
+                     Selisih = round(selisih, 2),
+                     `Beda (%)` = ifelse(volume_biasa > 0, round(100 * selisih / volume_biasa, 2), NA_real_))
 }
