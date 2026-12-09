@@ -130,7 +130,13 @@ mod_analisis_server <- function(id, state) {
         div(class = "card hasil",
             div(class = "fb", h3(style = "margin:0", paste("Hasil:", judul)),
                 downloadButton(ns("unduh_hasil"), "Unduh CSV", class = "btn s btn-sm")),
-            DT::DTOutput(ns("tabel")),
+            if (h$jenis == "cmp") {
+              div(class = "tw", tabindex = "0", role = "region",
+                  `aria-label` = "Tabel perbandingan deskriptif",
+                  DT::DTOutput(ns("tabel")))
+            } else {
+              DT::DTOutput(ns("tabel"))
+            },
             plotly::plotlyOutput(ns("plot1")),
             if (!is.null(h$plot2)) plotly::plotlyOutput(ns("plot2")),
             if (!is.null(h$catatan)) div(class = "msg wr", h$catatan)))
