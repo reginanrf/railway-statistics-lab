@@ -39,7 +39,7 @@ h3{margin:0 0 10px;font-size:16px;font-weight:700}
 
 /* ===== HEADER HALAMAN (.ph) — sama di semua halaman: judul [lencana] + subjudul =====
    .ph: pita putih selebar area utama, garis bawah penuh. .ph-in: padding kiri-kanan sama dengan .pg */
-.ph{background:var(--card);border-bottom:1px solid var(--bd);margin:0 0 20px}
+.ph{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--bd);margin:0 0 20px}
 .ph-in{padding:14px 28px}
 .ph-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .ph h2{margin:0;font-size:22px;line-height:1.25}
@@ -226,7 +226,7 @@ table.dataTable.no-footer{border-bottom:0}table.dataTable thead th,table.dataTab
  .rsl-nav{width:100%;height:auto;position:static;display:flex;flex-wrap:nowrap;gap:4px;padding:10px;overflow-x:auto;border-right:0;border-bottom:1px solid var(--bd);align-items:center}
  .brand{margin:0 10px 0 0;padding:0;border-bottom:0}.brand small{display:none}.brand h1{white-space:nowrap;font-size:13px}
  .rsl-nav .nav-links{display:flex;gap:4px}.rsl-nav button.nav-btn{width:auto;white-space:nowrap;padding:9px 12px;margin:0}
- .rsl-main{padding:0 0 24px;max-width:100vw;overflow-x:hidden}
+ .rsl-main{padding:0 0 24px;max-width:100vw;overflow-x:clip}
  .pg{padding:0 16px}.pg.pg-top{padding-top:16px}
  .ph{margin-bottom:16px}.ph-in{padding:12px 16px}.ph h2{font-size:20px}
  .an-wrap{--an-pad-top:18px;--an-pad-x:14px;--an-pad-bottom:14px;border-radius:18px}
@@ -318,6 +318,27 @@ table.dataTable.no-footer{border-bottom:0}table.dataTable thead th,table.dataTab
     grid-column: 1 !important;
     grid-row: auto !important;
   }
+}
+
+.form-acara .shiny-input-container {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.rsl-main .selectize-control.single .selectize-input,
+.rsl-main select.form-select,
+.rsl-main select.form-control {
+  padding-right: 2.5rem !important;
+}
+.rsl-main .selectize-control.single .selectize-input > .item {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  vertical-align: middle;
+}
+.rsl-main .selectize-dropdown .option {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 )---"
 
