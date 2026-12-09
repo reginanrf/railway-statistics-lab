@@ -13,29 +13,32 @@ mod_tentang_ui <- function(id) {
             "· Siti Amalia Putri (2406274)"),
           p(strong("Dosen Pembimbing"), tags$br(),
             "· Dr. Muh. Asriadi AM, S.Pd., M.Pd."),
-          p(strong("Sumber dataset: "),
-            "Data jumlah penumpang bulanan tahun 2025 dari Badan Pusat Statistik (BPS) dan data jadwal keberangkatan Commuter Line dari repositori GitHub dedewanta. Kedua sumber diolah dan digabungkan untuk membentuk dataset analisis. Data contoh lainnya bersifat simulasi."),
+          p(strong("Sumber dataset: "), "BPS dan PT KAI (jumlah penumpang), serta jadwal Commuter Line Jabodetabek dan Bandung Raya. Data contoh lainnya bersifat simulasi."),
           p(strong("Materi statistik: "), "ukuran pemusatan, penyebaran, posisi, distribusi frekuensi, tabulasi silang, perbandingan deskriptif.")),
-      div(class = "card", h3("Dataset Jabodetabek 2025"),
-          p("Dataset dibentuk dengan menggabungkan data jumlah penumpang bulanan dari BPS dan data jadwal keberangkatan Commuter Line dari GitHub. Penggabungan dilakukan menggunakan template tanggal 1 Januari–31 Desember 2025."),
+
+      div(class = "card", h3("Dataset 2025: Jabodetabek dan Bandung"),
+          p("Dibuat dengan menggabungkan data jumlah penumpang dan jadwal keberangkatan pada template tanggal 1 Januari–31 Desember 2025. Sebaran penumpang per tanggal, jam, dan stasiun merupakan estimasi berdasarkan proporsi jadwal keberangkatan, bukan pencatatan aktual."),
+
           tags$ul(class = "ip",
-                  tags$li(strong("Sumber data jumlah penumpang: "),
-                          "Badan Pusat Statistik (BPS), tabel Jumlah Penumpang Kereta Api. Data yang digunakan berupa total penumpang bulanan tahun 2025. ",
+                  tags$li(strong("Jabodetabek: "), "total penumpang bulanan dari ",
                           tags$a(href = "https://www.bps.go.id/id/statistics-table/2/NzIjMg==/jumlah-penumpang-kereta-api",
-                                 target = "_blank", "Lihat sumber BPS"),
-                          " (diakses 24 November 2026)."),
-
-                  tags$li(strong("Sumber data jadwal: "),
-                          "dedewanta, file commuter_line_schedule.csv pada repositori scraping-krl-jabodetabek di GitHub. Data digunakan sebagai acuan informasi stasiun dan jam keberangkatan. ",
+                                 target = "_blank", "BPS"),
+                          ", jadwal keberangkatan dari ",
                           tags$a(href = "https://github.com/dedewanta/scraping-krl-jabodetabek/blob/master/commuter_line_schedule.csv",
-                                 target = "_blank", "Lihat dataset jadwal"),
-                          " (diakses 24 November 2026)."),
+                                 target = "_blank", "GitHub dedewanta"),
+                          ". Mencakup 81 stasiun; lintas Bandara tidak diikutkan."),
 
-                  tags$li(strong("Pengolahan data: "),
-                          "Total penumpang bulanan dibagi ke setiap tanggal dengan asumsi jumlah penumpang pada akhir pekan dan hari libur sebesar 77,5% dari hari kerja, merujuk rata-rata KAI Commuter. Selanjutnya, jumlah penumpang dialokasikan ke jam dan stasiun secara proporsional berdasarkan jumlah keberangkatan pada jadwal. Hari libur ditentukan berdasarkan SKB 3 Menteri tahun 2025. Lintas Bandara (BST) tidak diikutkan."),
-
-                  tags$li(strong("Hasil pengolahan: "),
-                          "Dataset mencakup 81 stasiun dengan rincian jam keberangkatan selama 365 hari. Total jumlah penumpang setiap bulan disesuaikan dengan angka BPS. Nilai pada tingkat tanggal, jam, dan stasiun merupakan hasil estimasi berdasarkan asumsi alokasi, bukan hasil pencacahan langsung.")
+                  tags$li(strong("Bandung: "), "total tahunan 18.727.224 pengguna Area II Bandung dari ",
+                          tags$a(href = "https://www.kci.id/informasi-publik/berita/tumbuh-7-08-persen-kai-commuter-layani-400-juta-pengguna-di-2025-setahun-reaktivasi-stasiun-pondok-rajeg-dorong-ekonomi-masyarakat-lokal",
+                                 target = "_blank", "KAI Commuter"),
+                          ", rasio hari dari ",
+                          tags$a(href = "https://beritabandungraya.com/hadapi-lonjakan-penumpang-nataru-kai-commuter-bandung-optimalkan-layanan-jelang-tahun-baru-2026/",
+                                 target = "_blank", "KAI Commuter"),
+                          ", jadwal Bandung Raya dari ",
+                          tags$a(href = "https://www.commuterline.id/files/download/documents/Commuter%20Line%20Wilayah%202%20Bandung%20-%20Mulai%201%20Februari%202025.pdf",
+                                 target = "_blank", "KAI Commuter"),
+                          ". Dataset menggunakan 13 stasiun Bandung Raya"),
+                  tags$li(strong("Pengolahan: "), "total penumpang dibagi ke setiap tanggal berdasarkan asumsi rasio akhir pekan dan libur terhadap hari kerja (77,5% di Jabodetabek dan 149% di Bandung), dengan hari libur mengacu pada SKB 3 Menteri 2025. Selanjutnya, jumlah penumpang dialokasikan ke jam dan stasiun berdasarkan proporsi keberangkatan pada jadwal.")
           )
       ),
       div(class = "card", h3("Rumus dan metode"),
@@ -49,11 +52,10 @@ mod_tentang_ui <- function(id) {
                   tags$li("Jam sibuk (perbandingan): 06.00–09.59 dan 16.00–19.59; % beda = (A − B) / B × 100."))),
       div(class = "card", h3("Batasan"),
           tags$ul(class = "ip",
-                  tags$li("Hanya analisis deskriptif; tidak ada uji signifikansi atau klaim sebab-akibat."),
-                  tags$li("Jadwal/frekuensi kereta bukan jumlah penumpang; dataset yang hanya berisi jadwal tanpa jumlah penumpang tidak dapat dianalisis, kecuali digabung dengan total penumpang seperti pada dataset Jabodetabek 2025."),
-                  tags$li("Hasil analisis dataset Jabodetabek 2025 mencerminkan asumsi pengolahannya dan tidak mewakili pola penumpang sebenarnya."),
-                  tags$li("Pemrosesan berjalan lokal; data tidak dikirim ke server."),
-                  tags$li("Baris kosong, tidak valid, negatif, dan duplikat dikeluarkan dari analisis."))))
+                  tags$li("Analisis bersifat deskriptif: ukuran pemusatan, penyebaran, distribusi, dan perbandingan. Tidak ada uji signifikansi, klaim sebab-akibat, maupun prediksi."),
+                  tags$li("Dataset yang dianalisis harus memuat jumlah penumpang; data yang hanya berisi jadwal tidak dapat dianalisis."),
+                  tags$li("Dataset 2025 adalah hasil pengolahan total penumpang dan jadwal, sehingga hasil analisisnya menggambarkan data tersebut."),
+                  tags$li("Pemrosesan berjalan lokal; baris kosong, tidak valid, negatif, dan duplikat dikeluarkan."))))
   )
 }
 

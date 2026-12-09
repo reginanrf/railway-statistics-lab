@@ -7,7 +7,7 @@
 library(shiny)
 library(bslib)
 
-options(shiny.maxRequestSize = 50 * 1024^2)   # 30 MB
+options(shiny.maxRequestSize = 50 * 1024^2)   # 50 MB
 
 # ==== TEMA APLIKASI ================================================
 

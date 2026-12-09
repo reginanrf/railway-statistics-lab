@@ -9,7 +9,7 @@ mod_data_ui <- function(id) {
     page_body(div(class = "g rsl-data-grid",
                   div(
                     div(class = "card", h3("Unggah dataset"), fileInput(ns("berkas"), NULL, accept = c(".csv", ".xlsx", ".xls"), buttonLabel = "Pilih file CSV / Excel", placeholder = "Belum ada file"),
-                        div(class = "data-action-buttons", actionButton(ns("jabodetabek"), "Muat data Jabodetabek 2025", class = "btn"), actionButton(ns("contoh"), "Muat contoh (simulasi)", class = "btn s")),
+                        div(class = "data-action-buttons", actionButton(ns("jabodetabek"), "Muat dataset 2025", class = "btn"), actionButton(ns("contoh"), "Muat contoh (simulasi)", class = "btn s")),
                         p(class = "mu mt-2", "Kolom wajib: tanggal, jam_keberangkatan, jumlah_penumpang. Opsional: jenis_hari, stasiun, kategori_acara, nama_acara. Satu baris = jumlah penumpang pada satu tanggal, satu jam, dan satu stasiun (jika ada)."),
                         uiOutput(ns("status"))
                     ),
@@ -55,8 +55,8 @@ mod_data_server <- function(id, state) {
       muat_ke_state(state, proses_dataset(baca_berkas("data/contoh_simulasi.csv", "contoh_simulasi.csv")), "contoh_simulasi.csv")
     })
     observeEvent(input$jabodetabek, {
-      withProgress(message = "Memuat data Jabodetabek 2025 (±587 ribu baris)…", value = 0.5, {
-        muat_berkas_bawaan(state, "data/jabodetabek_2025.csv")
+      withProgress(message = "Memuat dataset 2025 (±675 ribu baris)…", value = 0.5, {
+        muat_berkas_bawaan(state, "data/dataset_2025.csv")
       })
     })
 
@@ -103,7 +103,7 @@ mod_data_server <- function(id, state) {
     output$isu <- renderUI({
       sumber <- jenis_sumber(state$file)
       tagList(if (sumber == "simulasi") div(class = "msg wr", "Data contoh ini SIMULASI untuk demo alur aplikasi, bukan data penumpang aktual."),
-              if (sumber == "alokasi") div(class = "msg wr", "Data Jabodetabek 2025 ini disusun dengan membagi total bulanan BPS ke hari, jam, dan stasiun berdasarkan asumsi, bukan pencacahan penumpang per stasiun. Rincian ada di menu Tentang."),
+              if (sumber == "alokasi") div(class = "msg wr", "Dataset Jabodetabek dan Bandung 2025 membagi total penumpang dari sumber data ke tanggal, jam, dan stasiun berdasarkan asumsi serta jadwal keberangkatan. Rincian pengolahan ada di menu Tentang."),
               kotak_isu(state$issues))
     })
     output$ui_ringkasan <- renderUI({

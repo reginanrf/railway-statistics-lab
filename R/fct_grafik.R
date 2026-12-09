@@ -26,22 +26,41 @@ rapikan_plotly <- function(p) {
     plotly::config(displayModeBar = FALSE)
 }
 
+
 grafik_bar <- function(tab, x, judul, xlab, ylab, persen = FALSE, info_cakupan = FALSE) {
   tab$.x <- factor(tab[[x]], levels = unique(tab[[x]]))
   tab$.hi <- tab$nilai == max(tab$nilai)
   tab$.tip <- paste0(tab$.x, ": ", fmt_id(tab$nilai), if (persen) "%" else "")
+
   if (info_cakupan) {
     tab$.tip <- paste0(htmltools::htmlEscape(as.character(tab$.x)), ": ", fmt_id(tab$nilai),
-                      "<br>Pengamatan: ", fmt_id(tab$pengamatan, 0),
-                      " · Hari tercakup: ", fmt_id(tab$hari_diamati, 0))
+                       "<br>Pengamatan: ", fmt_id(tab$pengamatan, 0),
+                       " · Hari tercakup: ", fmt_id(tab$hari_diamati, 0))
   }
+
+  # Deteksi grafik berdasarkan label atau nama kolom jam.
+  label_x <- as.character(tab[[x]])
+  label_x <- label_x[!is.na(label_x)]
+
+  grafik_jam <- grepl("jam", x, ignore.case = TRUE) ||
+    (length(label_x) > 0 &&
+       all(grepl("^([01]?[0-9]|2[0-3]):[0-5][0-9]$", label_x)))
+
   p <- ggplot2::ggplot(tab, ggplot2::aes(.x, nilai, fill = .hi, text = .tip)) +
     ggplot2::geom_col(width = .7) +
     ggplot2::scale_fill_manual(values = c(`TRUE` = WARNA_AKSEN, `FALSE` = WARNA_UTAMA), guide = "none") +
     ggplot2::labs(title = judul, x = xlab, y = ylab) + tema_rsl()
+
   hasil <- plotly::ggplotly(p, tooltip = "text")
+
+  # Miringkan label hanya untuk grafik jam.
+  if (grafik_jam) {
+    hasil <- plotly::layout(hasil, xaxis = list(tickangle = -45))
+  }
+
   rapikan_plotly(plotly::layout(hasil, showlegend = FALSE))
 }
+
 
 grafik_heatmap <- function(tab, judul, ukuran_label) {
   tab$jam_lbl <- sprintf("%02d:00", tab$jam)

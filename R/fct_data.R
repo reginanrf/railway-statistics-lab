@@ -9,7 +9,7 @@ HARI_ID     <- c("Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu")
 
 # Berkas bawaan hasil alokasi (bukan pencacahan). Dipakai untuk menandai label di UI
 # agar tidak tampil sebagai "Data Aktual". Rinciannya dijelaskan di menu Tentang.
-BERKAS_ALOKASI <- c("jabodetabek_2025.csv", "jabodetabek_2025_agregat.csv")
+BERKAS_ALOKASI <- c("dataset_2025.csv", "dataset_2025_agregat.csv")
 
 # Mengembalikan "simulasi" | "alokasi" | "aktual" berdasarkan nama berkas
 jenis_sumber <- function(nama) {
