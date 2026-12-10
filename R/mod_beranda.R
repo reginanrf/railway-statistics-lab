@@ -383,6 +383,11 @@ mod_beranda_server <- function(id, state, ke_halaman) {
             ns("ke_analisis"),
             "Buka analisis",
             class = "btn"
+          ),
+          downloadButton(
+            ns("unduh_pdf"),
+            "Unduh Laporan PDF",
+            class = "btn"
           )
         )
       )
@@ -539,5 +544,31 @@ mod_beranda_server <- function(id, state, ke_halaman) {
                   tags$div(tags$dt("Baris dikeluarkan"), tags$dd(fmt_id(nilai[["dikeluarkan"]], 0)))),
           if (length(state$issues)) kotak_isu(state$issues))
     })
+
+    output$unduh_pdf <- downloadHandler(
+      filename = function() {
+        paste0("laporan-beranda-", Sys.Date(), ".pdf")
+      },
+
+      content = function(file) {
+        d <- data_f()
+        req(nrow(d) > 0)
+
+        buat_laporan_beranda_pdf(
+          path = file,
+          data = d,
+          nama_dataset = state$file %||% "Dataset",
+          periode = periode(),
+          stasiun = stasiun(),
+          interval = interval_tren(),
+          metrik = input$metrik %||% "total",
+          bulan = bulan_aktif(),
+          info = state$info,
+          issues = state$issues
+        )
+      },
+
+      contentType = "application/pdf"
+    )
   })
 }
