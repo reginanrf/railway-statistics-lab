@@ -25,7 +25,7 @@ mod_data_ui <- function(id) {
                                            ns("filter"),
                                            downloadButton(
                                              ns("unduh"),
-                                             "Unduh data terfilter (CSV)",
+                                             "Unduh data terfilter (Excel)",
                                              class = "btn s btn-sm",
                                              width = "100%"
                                            ),
@@ -164,10 +164,11 @@ mod_data_server <- function(id, state) {
                     ))
     })
     output$unduh <- downloadHandler(
-      filename = function() "dataset_aktif.csv",
+      filename = function() "dataset_aktif.xlsx",
       content = function(file) {
         d <- dplyr::rename(data_f(), jam_keberangkatan = jam)
-        utils::write.csv(d, file, row.names = FALSE)
-      })
+        writexl::write_xlsx(d, path = file)
+      }
+    )
   })
 }

@@ -129,7 +129,7 @@ mod_analisis_server <- function(id, state) {
                                    kartu_stat("Median", nilai("Median")), kartu_stat("Std. deviasi", nilai("Standar deviasi"))),
         div(class = "card hasil",
             div(class = "fb", h3(style = "margin:0", paste("Hasil:", judul)),
-                downloadButton(ns("unduh_hasil"), "Unduh CSV", class = "btn s btn-sm")),
+                downloadButton(ns("unduh_hasil"), "Unduh Excel", class = "btn s btn-sm")),
             if (h$jenis == "cmp") {
               div(class = "tw", tabindex = "0", role = "region",
                   `aria-label` = "Tabel perbandingan deskriptif",
@@ -154,8 +154,11 @@ mod_analisis_server <- function(id, state) {
     output$plot1 <- plotly::renderPlotly(hasil()$plot1)
     output$plot2 <- plotly::renderPlotly(hasil()$plot2)
     output$unduh_hasil <- downloadHandler(
-      filename = function() "hasil_analisis.csv",
-      content = function(file) utils::write.csv(hasil()$tabel, file, row.names = FALSE))
+      filename = function() "hasil_analisis.xlsx",
+      content = function(file) {
+        writexl::write_xlsx(hasil()$tabel, path = file)
+      }
+    )
   })
 }
 
